@@ -1385,12 +1385,15 @@ abstract class Look extends Activity {
         private final View fgView,topicBtn,deleteBtn;
         private final float actionW;
         private final int slop;
+        private final Path clipPath=new Path();
+        private final RectF clipRect=new RectF();
+        private final float[] clipRadii;
         private float downX,downY,startTx;
         private boolean decided,dragging,crossedDetent,tapToClose;
         private VelocityTracker vt;
         private android.animation.ValueAnimator snapAnim;
         SwipeRow(View foreground,Runnable onTopic,Runnable onDelete){
-            this(foreground,false,onTopic,onDelete);
+            this(foreground,false,0,1,onTopic,onDelete);
         }
         SwipeRow(View foreground,boolean pillCard,Runnable onTopic,Runnable onDelete){
             this(foreground,pillCard,0,1,onTopic,onDelete);
@@ -1402,9 +1405,19 @@ abstract class Look extends Activity {
             this.slop=ViewConfiguration.get(Look.this).getScaledTouchSlop();
             setClipChildren(true);
             int btnW=Math.round(actionW)-dp(6);
-            int rad=pillCard?(material?18:28):16;
+            float topR,botR;
+            if(pillCard&&material){
+                topR=segTotal<=1?22f:(segIdx==0?22f:6f);
+                botR=segTotal<=1?22f:(segIdx==segTotal-1?22f:6f);
+            }else if(pillCard){
+                topR=22f;botR=22f;
+            }else{
+                topR=16f;botR=16f;
+            }
+            float tPx=dp(topR), bPx=dp(botR);
+            this.clipRadii=pillCard?new float[]{tPx,tPx,tPx,tPx,bPx,bPx,bPx,bPx}:null;
             LinearLayout left=col();left.setGravity(CENTER);
-            left.setBackground(shape(material?tonalBg:(dark?0xFF242428:0xFFE1E0DC),rad));
+            left.setBackground(pillCard&&material?segmentedBg(segIdx,segTotal,tonalBg):shape(material?tonalBg:(dark?0xFF242428:0xFFE1E0DC),topR));
             put(left,icon("layers",18,material?tonalFg:fg),20,20,0);gap(left,2);
             TextView tLbl=text(tr("Тема","Topic"),11,material?tonalFg:fg);tLbl.setGravity(CENTER);
             left.addView(tLbl,new LinearLayout.LayoutParams(wrap,wrap));
@@ -1415,12 +1428,13 @@ abstract class Look extends Activity {
             });
             left.setVisibility(View.INVISIBLE);left.setAlpha(0f);
             FrameLayout.LayoutParams llp=new FrameLayout.LayoutParams(btnW,fill,Gravity.START|CENTER_VERTICAL);
-            llp.setMargins(0,dp(pillCard?2:5),0,dp(pillCard?2:5));
+            int vMar=pillCard?(material?0:2):5;
+            llp.setMargins(0,dp(vMar),0,dp(vMar));
             addView(left,llp);
             this.topicBtn=left;
 
             LinearLayout right=col();right.setGravity(CENTER);
-            right.setBackground(shape(danger,rad));
+            right.setBackground(pillCard&&material?segmentedBg(segIdx,segTotal,danger):shape(danger,topR));
             put(right,icon("trash",18,Color.WHITE),20,20,0);gap(right,2);
             TextView dLbl=text(tr("Удалить","Delete"),11,Color.WHITE);dLbl.setGravity(CENTER);
             right.addView(dLbl,new LinearLayout.LayoutParams(wrap,wrap));
@@ -1431,7 +1445,7 @@ abstract class Look extends Activity {
             });
             right.setVisibility(View.INVISIBLE);right.setAlpha(0f);
             FrameLayout.LayoutParams rlp=new FrameLayout.LayoutParams(btnW,fill,END|CENTER_VERTICAL);
-            rlp.setMargins(0,dp(pillCard?2:5),0,dp(pillCard?2:5));
+            rlp.setMargins(0,dp(vMar),0,dp(vMar));
             addView(right,rlp);
             this.deleteBtn=right;
 
@@ -1447,6 +1461,19 @@ abstract class Look extends Activity {
                 foreground.setBackgroundColor(bg);
             }
             addView(foreground,new FrameLayout.LayoutParams(fill,fill));
+        }
+        @Override protected void dispatchDraw(Canvas c){
+            if(clipRadii!=null&&getWidth()>0&&getHeight()>0){
+                clipPath.reset();
+                clipRect.set(0,0,getWidth(),getHeight());
+                clipPath.addRoundRect(clipRect,clipRadii,Path.Direction.CW);
+                int save=c.save();
+                c.clipPath(clipPath);
+                super.dispatchDraw(c);
+                c.restoreToCount(save);
+                return;
+            }
+            super.dispatchDraw(c);
         }
         private void updateOffset(float tx){
             fgView.setTranslationX(tx);
@@ -1629,12 +1656,19 @@ abstract class Look extends Activity {
         Dialog d=new Dialog(this,dark?android.R.style.Theme_Material_Dialog_NoActionBar:android.R.style.Theme_Material_Light_Dialog_NoActionBar);
         dialog=d;
         ScrollView sv=new ScrollView(this);
-        LinearLayout b=col();sv.addView(b);b.setPadding(dp(22),dp(12),dp(22),dp(28)+insetBottom);
-        GradientDrawable sb=shape(sheet,28);
-        if(!material)sb.setStroke(Math.max(1,dp(0.8f)),rule);
+        LinearLayout b=col();sv.addView(b);b.setPadding(dp(22),dp(material?10:12),dp(22),dp(24)+insetBottom);
+        GradientDrawable sb=shapeRadii(sheet,28,0);
+        if(!material)sb.setStroke(Math.max(1,dp(0.75f)),rule);
         sv.setBackground(sb);
+        if(material){
+            LinearLayout hRow=add(b,row());hRow.setGravity(CENTER);pad(hRow,0,2,0,8);
+            View drag=new View(this);
+            drag.setBackground(shape((muted&0x00FFFFFF)|0x66000000,2));
+            put(hRow,drag,34,4,0);
+        }
         LinearLayout header=put(b,row(),fill,52,0);
         TextView name=put(header,text(title,19,fg),addTopic==null?0:wrap,wrap,addTopic==null?1:0);single(name);
+        if(material)name.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         if(addTopic!=null){
             name.setMaxWidth(dp(Math.max(100,getResources().getConfiguration().screenWidthDp-150)));
             action(header,"plus",tr("Новая тема","New topic"),()->addTopic.accept(b));
@@ -1644,6 +1678,7 @@ abstract class Look extends Activity {
         gap(b,6);
         d.setContentView(sv);
         Window w=d.getWindow();w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));w.setGravity(BOTTOM|CENTER_HORIZONTAL);
+        w.setNavigationBarColor(sheet);
         w.setDimAmount(.62f);w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         d.setCanceledOnTouchOutside(true);d.show();
         int widthDp=getResources().getConfiguration().screenWidthDp;

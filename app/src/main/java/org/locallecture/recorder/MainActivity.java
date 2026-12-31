@@ -6,6 +6,7 @@ import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.media.*;
 import android.net.Uri;
 import android.os.*;
@@ -584,8 +585,9 @@ public final class MainActivity extends Look {
             return;
         }
         LinearLayout cardBox=col();
-        GradientDrawable bgShape=shape(sheet,20);
-        bgShape.setStroke(Math.max(1,dp(1)),rule);
+        int popBgCol=material?blendColor(sheet,fg,dark?0.06f:0.0f):sheet;
+        GradientDrawable bgShape=shape(popBgCol,18);
+        bgShape.setStroke(Math.max(1,dp(0.8f)),rule);
         cardBox.setBackground(bgShape);
         pad(cardBox,6,6,6,6);
         int popW=dp(216);
@@ -601,16 +603,17 @@ public final class MainActivity extends Look {
         PopupWindow pw=new PopupWindow(cardBox,popW,wrap,true);
         pw.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         pw.setOutsideTouchable(true);
-        pw.setElevation(dp(12));
+        pw.setElevation(dp(14));
         pw.setOnDismissListener(()->{if(langPopup==pw)langPopup=null;});
         for(LangPacks.LangOption opt:options){
             boolean active=language.equalsIgnoreCase(opt.code);
             String label=opt.label(isEn);
             LinearLayout r=put(list,row(),fill,44,0);
             pad(r,12,0,12,0);
-            put(r,icon(active?"check":"globe",17,active?accentText:muted),20,20,0);
+            if(active&&material)r.setBackground(shape(tonalBg,12));
+            put(r,icon(active?"check":"globe",17,active?(material?tonalFg:accentText):muted),20,20,0);
             gap(r,10);
-            TextView t=put(r,text(label,14,active?fg:muted),0,wrap,1);single(t);
+            TextView t=put(r,text(label,14,active?(material?tonalFg:fg):muted),0,wrap,1);single(t);
             if(active)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             hit(r,label,()->{
                 pw.dismiss();
@@ -620,6 +623,7 @@ public final class MainActivity extends Look {
                     done.run();
                 }
             });
+            r.setForeground(new RippleDrawable(android.content.res.ColorStateList.valueOf(dark?0x30ffffff:0x20000000),null,shape(Color.WHITE,12)));
         }
         if(dialog==null){
             line(cardBox);
@@ -648,15 +652,16 @@ public final class MainActivity extends Look {
     private void pickAppLanguage(View anchor){
         dismissLangPopup();
         LinearLayout cardBox=col();
-        GradientDrawable bgShape=shape(sheet,20);
-        bgShape.setStroke(Math.max(1,dp(1)),rule);
+        int popBgCol=material?blendColor(sheet,fg,dark?0.06f:0.0f):sheet;
+        GradientDrawable bgShape=shape(popBgCol,18);
+        bgShape.setStroke(Math.max(1,dp(0.8f)),rule);
         cardBox.setBackground(bgShape);
         pad(cardBox,6,6,6,6);
         int popW=dp(204);
         PopupWindow pw=new PopupWindow(cardBox,popW,wrap,true);
         pw.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         pw.setOutsideTouchable(true);
-        pw.setElevation(dp(12));
+        pw.setElevation(dp(14));
         pw.setOnDismissListener(()->{if(langPopup==pw)langPopup=null;});
         String cur=L10n.mode(prefs);
         String[][] modes={
@@ -668,9 +673,10 @@ public final class MainActivity extends Look {
             boolean active=cur.equals(item[0]);
             LinearLayout r=put(cardBox,row(),fill,44,0);
             pad(r,12,0,12,0);
-            put(r,icon(active?"check":"globe",17,active?accentText:muted),20,20,0);
+            if(active&&material)r.setBackground(shape(tonalBg,12));
+            put(r,icon(active?"check":"globe",17,active?(material?tonalFg:accentText):muted),20,20,0);
             gap(r,10);
-            TextView t=put(r,text(item[1],14,active?fg:muted),0,wrap,1);single(t);
+            TextView t=put(r,text(item[1],14,active?(material?tonalFg:fg):muted),0,wrap,1);single(t);
             if(active)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             hit(r,item[1],()->{
                 pw.dismiss();
@@ -681,6 +687,7 @@ public final class MainActivity extends Look {
                     settingsScreen(ANIM_FADE);
                 }
             });
+            r.setForeground(new RippleDrawable(android.content.res.ColorStateList.valueOf(dark?0x30ffffff:0x20000000),null,shape(Color.WHITE,12)));
         }
         langPopup=pw;
         int xOff=anchor!=null?anchor.getWidth()-popW:0;
@@ -696,31 +703,36 @@ public final class MainActivity extends Look {
     private void pickStyle(View anchor){
         dismissLangPopup();
         LinearLayout cardBox=col();
-        GradientDrawable bgShape=shape(sheet,20);
-        bgShape.setStroke(Math.max(1,dp(1)),rule);
+        int popBgCol=material?blendColor(sheet,fg,dark?0.06f:0.0f):sheet;
+        GradientDrawable bgShape=shape(popBgCol,18);
+        bgShape.setStroke(Math.max(1,dp(0.8f)),rule);
         cardBox.setBackground(bgShape);
         pad(cardBox,6,6,6,6);
-        int popW=dp(232);
+        int popW=dp(236);
         PopupWindow pw=new PopupWindow(cardBox,popW,wrap,true);
         pw.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         pw.setOutsideTouchable(true);
-        pw.setElevation(dp(12));
+        pw.setElevation(dp(14));
         pw.setOnDismissListener(()->{if(langPopup==pw)langPopup=null;});
         String cur=styleMode();
         String[][] styles={
                 {STYLE_MATERIAL,"Material You",tr("Динамические цвета Android","Dynamic Android colors")},
                 {STYLE_NOTHING,"Nothing",tr("Точечная матрица и OLED","Dot-matrix & OLED")}
         };
-        for(String[] st:styles){
+        for(int si=0;si<styles.length;si++){
+            String[] st=styles[si];
+            if(si>0)gap(cardBox,2);
             boolean active=cur.equals(st[0]);
-            LinearLayout r=put(cardBox,row(),fill,54,0);
+            LinearLayout r=put(cardBox,row(),fill,52,0);
             pad(r,12,4,12,4);
-            put(r,icon(active?"check":"palette",17,active?accentText:muted),20,20,0);
+            if(active&&material)r.setBackground(shape(tonalBg,12));
+            put(r,icon(active?"check":"palette",17,active?(material?tonalFg:accentText):muted),20,20,0);
             gap(r,10);
             LinearLayout colLbl=put(r,col(),0,wrap,1);
-            TextView t=add(colLbl,text(st[1],14,active?fg:muted));single(t);
+            TextView t=add(colLbl,text(st[1],14,active?(material?tonalFg:fg):muted));single(t);
             if(active)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-            TextView s=add(colLbl,text(st[2],11,muted));single(s);
+            TextView s=add(colLbl,text(st[2],11,active&&material?tonalFg:muted));single(s);
+            if(active&&material)s.setAlpha(0.8f);
             hit(r,st[1],()->{
                 pw.dismiss();
                 if(!cur.equals(st[0])){
@@ -730,6 +742,7 @@ public final class MainActivity extends Look {
                     settingsScreen(ANIM_FADE);
                 }
             });
+            r.setForeground(new RippleDrawable(android.content.res.ColorStateList.valueOf(dark?0x30ffffff:0x20000000),null,shape(Color.WHITE,12)));
         }
         langPopup=pw;
         int xOff=anchor!=null?anchor.getWidth()-popW:0;
@@ -742,31 +755,36 @@ public final class MainActivity extends Look {
     private void pickAppIcon(View anchor){
         dismissLangPopup();
         LinearLayout cardBox=col();
-        GradientDrawable bgShape=shape(sheet,20);
-        bgShape.setStroke(Math.max(1,dp(1)),rule);
+        int popBgCol=material?blendColor(sheet,fg,dark?0.06f:0.0f):sheet;
+        GradientDrawable bgShape=shape(popBgCol,18);
+        bgShape.setStroke(Math.max(1,dp(0.8f)),rule);
         cardBox.setBackground(bgShape);
         pad(cardBox,6,6,6,6);
-        int popW=dp(236);
+        int popW=dp(240);
         PopupWindow pw=new PopupWindow(cardBox,popW,wrap,true);
         pw.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         pw.setOutsideTouchable(true);
-        pw.setElevation(dp(12));
+        pw.setElevation(dp(14));
         pw.setOnDismissListener(()->{if(langPopup==pw)langPopup=null;});
         String cur=AppIcon.mode(prefs);
         String[][] icons={
                 {AppIcon.ICON_MATERIAL,"Material 3 Expressive",tr("Капсульная волна + Themed Icon","Capsule wave + Themed Icon")},
                 {AppIcon.ICON_NOTHING,"Nothing",tr("Точечная матрица на чёрном","Dot-matrix on OLED black")}
         };
-        for(String[] ic:icons){
+        for(int ii=0;ii<icons.length;ii++){
+            String[] ic=icons[ii];
+            if(ii>0)gap(cardBox,2);
             boolean active=cur.equals(ic[0]);
-            LinearLayout r=put(cardBox,row(),fill,54,0);
+            LinearLayout r=put(cardBox,row(),fill,52,0);
             pad(r,12,4,12,4);
-            put(r,icon(active?"check":"palette",17,active?accentText:muted),20,20,0);
+            if(active&&material)r.setBackground(shape(tonalBg,12));
+            put(r,icon(active?"check":"app_icon",17,active?(material?tonalFg:accentText):muted),20,20,0);
             gap(r,10);
             LinearLayout colLbl=put(r,col(),0,wrap,1);
-            TextView t=add(colLbl,text(ic[1],14,active?fg:muted));single(t);
+            TextView t=add(colLbl,text(ic[1],14,active?(material?tonalFg:fg):muted));single(t);
             if(active)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-            TextView s=add(colLbl,text(ic[2],11,muted));single(s);
+            TextView s=add(colLbl,text(ic[2],11,active&&material?tonalFg:muted));single(s);
+            if(active&&material)s.setAlpha(0.8f);
             hit(r,ic[1],()->{
                 pw.dismiss();
                 if(!cur.equals(ic[0])){
@@ -776,6 +794,7 @@ public final class MainActivity extends Look {
                     settingsScreen();
                 }
             });
+            r.setForeground(new RippleDrawable(android.content.res.ColorStateList.valueOf(dark?0x30ffffff:0x20000000),null,shape(Color.WHITE,12)));
         }
         langPopup=pw;
         int xOff=anchor!=null?anchor.getWidth()-popW:0;
@@ -1086,7 +1105,13 @@ public final class MainActivity extends Look {
     private void langPacksScreen(int anim){
         startPage("langpacks",anim);
         LinearLayout h=head(tr("Языковые пакеты","Language packs"),this::backFromLangPacks);
-        action(h,"import",tr("Импорт .tzf / .tzf.gz","Import .tzf / .tzf.gz"),this::importLangPackFile);
+        if(material){
+            View imp=put(h,icon("import",19,tonalFg),40,40,0);
+            imp.setBackground(shape(tonalBg,20));
+            hit(imp,tr("Импорт .tzf / .tzf.gz","Import .tzf / .tzf.gz"),this::importLangPackFile);
+        }else{
+            action(h,"import",tr("Импорт .tzf / .tzf.gz","Import .tzf / .tzf.gz"),this::importLangPackFile);
+        }
         TextView hint=add(root,text(tr(
                 "Распознавание работает полностью оффлайн. Интернет используется только при скачивании пакетов с HuggingFace.",
                 "Recognition runs 100% offline. Internet is only used when downloading language packs from HuggingFace."),13,muted));
@@ -1126,20 +1151,27 @@ public final class MainActivity extends Look {
             if(!q.isEmpty()&&!id.toLowerCase(Locale.ROOT).contains(q))continue;
             customFiles.add(f);
         }
-        if(!installed.isEmpty()||!customFiles.isEmpty()){
-            TextView lbl=add(langPackList,text(tr("Установлено","Installed"),13,muted));
-            pad(lbl,6,4,6,8);
+        int instTotal=installed.size()+customFiles.size();
+        if(instTotal>0){
+            TextView lbl=add(langPackList,material?text(tr("Установлено","Installed"),13,accentText):mono(tr("УСТАНОВЛЕНО","INSTALLED"),11,muted));
+            if(material)lbl.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            else lbl.setLetterSpacing(0.10f);
+            pad(lbl,material?16:12,4,8,8);
             LinearLayout box=add(langPackList,col());
-            GradientDrawable bBg=shape(card,24);if(!material)bBg.setStroke(Math.max(1,dp(0.8f)),rule);
-            box.setBackground(bBg);pad(box,14,4,14,4);
-            boolean first=true;
+            if(!material){
+                GradientDrawable bBg=shape(card,20);
+                if(dark)bBg.setStroke(Math.max(1,dp(0.65f)),0xFF1F1F23);
+                else bBg.setStroke(Math.max(1,dp(0.5f)),0xFFEBEAE6);
+                box.setBackground(bBg);pad(box,14,4,14,4);
+            }
+            int idx=0;
             for(LangPacks.Pack p:installed){
-                if(!first)line(box);
-                first=false;
+                if(idx>0){if(material)gap(box,3);else line(box);}
                 String sub=p.builtIn
                         ?tr("Встроен в приложение","Built into the app")
                         :android.text.format.Formatter.formatShortFileSize(this,LangPacks.packFile(this,p.id).length())+" · "+p.id;
                 LinearLayout r=item(box,"check",p.label(isEn),sub,null);
+                if(material){r.setBackground(segmentedBg(idx,instTotal,card));pad(r,16,11,14,11);}
                 if(!p.builtIn){
                     action(r,"trash",tr("Удалить пакет","Delete pack"),()->confirm(
                             tr("Удалить языковой пакет «"+p.label(isEn)+"»?",
@@ -1153,15 +1185,16 @@ public final class MainActivity extends Look {
                                 renderLangPacks();
                             }));
                 }
+                idx++;
             }
             for(File cf:customFiles){
-                if(!first)line(box);
-                first=false;
+                if(idx>0){if(material)gap(box,3);else line(box);}
                 String cid=cf.getName().substring(0,cf.getName().length()-4);
                 String langsDesc="";
                 try{langsDesc=TextUtils.join(", ",LangPacks.readTzfLanguages(cf));}catch(Exception ignored){}
                 String sub=android.text.format.Formatter.formatShortFileSize(this,cf.length())+(langsDesc.isEmpty()?"":" · "+langsDesc);
                 LinearLayout r=item(box,"check",cid,sub,null);
+                if(material){r.setBackground(segmentedBg(idx,instTotal,card));pad(r,16,11,14,11);}
                 action(r,"trash",tr("Удалить пакет","Delete pack"),()->confirm(
                         tr("Удалить языковой пакет «"+cid+"»?","Delete language pack \""+cid+"\"?"),()->{
                             LangPacks.deletePack(this,cid);
@@ -1172,26 +1205,36 @@ public final class MainActivity extends Look {
                             toast(tr("Пакет удалён","Pack deleted"));
                             renderLangPacks();
                         }));
+                idx++;
             }
             gap(langPackList,16);
         }
         if(!available.isEmpty()){
-            TextView lbl=add(langPackList,text(tr("Доступны для скачивания","Available to download"),13,muted));
-            pad(lbl,6,4,6,8);
+            TextView lbl=add(langPackList,material?text(tr("Доступны для скачивания","Available to download"),13,accentText):mono(tr("ДОСТУПНЫ ДЛЯ СКАЧИВАНИЯ","AVAILABLE TO DOWNLOAD"),11,muted));
+            if(material)lbl.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            else lbl.setLetterSpacing(0.10f);
+            pad(lbl,material?16:12,4,8,8);
             LinearLayout box=add(langPackList,col());
-            GradientDrawable bBg=shape(card,24);if(!material)bBg.setStroke(Math.max(1,dp(0.8f)),rule);
-            box.setBackground(bBg);pad(box,14,4,14,4);
-            boolean first=true;
-            for(LangPacks.Pack p:available){
-                if(!first)line(box);
-                first=false;
+            if(!material){
+                GradientDrawable bBg=shape(card,20);
+                if(dark)bBg.setStroke(Math.max(1,dp(0.65f)),0xFF1F1F23);
+                else bBg.setStroke(Math.max(1,dp(0.5f)),0xFFEBEAE6);
+                box.setBackground(bBg);pad(box,14,4,14,4);
+            }
+            int avTotal=available.size();
+            for(int ai=0;ai<avTotal;ai++){
+                LangPacks.Pack p=available.get(ai);
+                if(ai>0){if(material)gap(box,3);else line(box);}
                 boolean activeDl=p.id.equals(downloadingPackId);
                 String sz="~"+android.text.format.Formatter.formatShortFileSize(this,p.gzBytes);
                 LinearLayout rowWrap=add(box,col());
+                if(material){rowWrap.setBackground(segmentedBg(ai,avTotal,card));pad(rowWrap,14,2,10,2);}
                 LinearLayout r=add(rowWrap,row());r.setMinimumHeight(dp(58));pad(r,3,8,3,8);
                 put(r,icon("globe",20,activeDl?accentText:fg),24,26,0);gap(r,11);
                 LinearLayout labels=put(r,col(),0,wrap,1);
-                add(labels,text(p.label(isEn),15,fg));gap(labels,3);
+                TextView pTitle=add(labels,text(p.label(isEn),15,fg));
+                if(material)pTitle.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+                gap(labels,3);
                 TextView subView=add(labels,text(activeDl?(downloadPct>=90?tr("Распаковка… ","Unpacking… ")+downloadPct+"%":tr("Загрузка… ","Downloading… ")+downloadPct+"%"):sz+" · "+p.id,12,activeDl?accentText:muted));
                 if(activeDl){
                     activeDlLabel=subView;
@@ -1390,10 +1433,10 @@ public final class MainActivity extends Look {
             circleAction(bar,"archive_box",tr("Архив","Archive"),()->{query=filter=subFilter="";selectMode=false;selectedIds.clear();archive(ANIM_FORWARD);});
             return;
         }
-        // Google Android 16 Material 3 Expressive unified floating pill dock (Concept A): uniform 50dp height!
+        // Google Android 16 Material 3 Expressive unified floating pill dock: R_outer (32dp) = R_inner (25dp) + pad (7dp)!
         LinearLayout dock=add(root,row());
         dock.setGravity(CENTER);
-        dock.setBackground(shape(card,28));
+        dock.setBackground(shape(card,32));
         pad(dock,7,7,7,7);
         if(recording)expressiveDockPill(dock,paused?"play":"pause",paused?tr("Дальше","Resume"):tr("Пауза","Pause"),()->command(PAUSE));
         else expressiveDockPill(dock,"import",tr("Импорт","Import"),this::importAudio);
@@ -1458,11 +1501,11 @@ public final class MainActivity extends Look {
         }else if(material||inArchive){
             if(hasAudio){
                 View play=put(r,icon("play",16,material?tonalFg:fg),38,38,0);
-                play.setBackground(shape(material?tonalBg:dim,material?13:19));
+                play.setBackground(shape(material?tonalBg:dim,material?11:19));
                 hit(play,tr("Слушать ","Play ")+shownTitle,()->{Haptics.tick(this);detail(id,true,ANIM_FORWARD);});gap(r,12);
             }else{
                 View doc=put(r,icon("text",16,muted),38,38,0);
-                doc.setBackground(shape(dim,material?13:19));
+                doc.setBackground(shape(dim,material?11:19));
                 gap(r,12);
             }
         }
@@ -1553,8 +1596,16 @@ public final class MainActivity extends Look {
             action(h,"more",tr("Действия с выбранными","Bulk actions"),this::bulkActionsSheet);
             action(h,"close",tr("Отменить выбор","Cancel selection"),()->{selectMode=false;selectedIds.clear();archive();});
         }else{
-            action(h,"plus",tr("Новая тема","New topic"),()->addSubjectSheet(this::archive));
-            action(h,"import",tr("Импорт","Import"),this::importAudio);
+            if(material){
+                View pl=put(h,icon("plus",20,tonalFg),40,40,0);pl.setBackground(shape(tonalBg,20));
+                hit(pl,tr("Новая тема","New topic"),()->addSubjectSheet(this::archive));
+                gap(h,8);
+                View im=put(h,icon("import",19,tonalFg),40,40,0);im.setBackground(shape(tonalBg,20));
+                hit(im,tr("Импорт","Import"),this::importAudio);
+            }else{
+                action(h,"plus",tr("Новая тема","New topic"),()->addSubjectSheet(this::archive));
+                action(h,"import",tr("Импорт","Import"),this::importAudio);
+            }
         }
         EditText input=field(root,tr("Поиск по тексту и названию","Search transcripts and titles"),query,false);
         GradientDrawable iBg=shape(card,24);if(!material)iBg.setStroke(Math.max(1,dp(0.8f)),rule);
@@ -2810,7 +2861,7 @@ public final class MainActivity extends Look {
                 gap(bar,10);skip(bar,10);gap(bar,10);
                 TextView rate=put(bar,text(speedLabel(speed),14,tonalFg),48,60,0);rate.setGravity(CENTER);
                 rate.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-                rate.setBackground(shape(tonalBg,18));
+                rate.setBackground(shape(tonalBg,16));
                 hit(rate,tr("Скорость воспроизведения","Playback speed"),()->cycleSpeed(rate));
             }else{
                 // Concept 2 Nothing transport: Play strictly DEAD CENTER on card axis, 1x pill pinned cleanly at right!
@@ -2898,18 +2949,19 @@ public final class MainActivity extends Look {
             int thumbSz=material?84:76;
             for(Materials.PhotoItem ph:photoList){
                 FrameLayout cardBox=new FrameLayout(this);
-                GradientDrawable cbBg=shape(card,14);
-                cbBg.setStroke(Math.max(1,dp(1)),dark?0xFF2E3338:rule);
+                int pRad=material?16:14;
+                GradientDrawable cbBg=shape(card,pRad);
+                cbBg.setStroke(Math.max(1,dp(1)),dark?0xFF343A40:rule);
                 cardBox.setBackground(cbBg);
                 cardBox.setOutlineProvider(new ViewOutlineProvider(){
-                    @Override public void getOutline(View v,Outline o){o.setRoundRect(0,0,v.getWidth(),v.getHeight(),dp(14));}
+                    @Override public void getOutline(View v,Outline o){o.setRoundRect(0,0,v.getWidth(),v.getHeight(),dp(pRad));}
                 });
                 cardBox.setClipToOutline(true);
                 ImageView iv=new ImageView(this);
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 cardBox.addView(iv,new FrameLayout.LayoutParams(fill,fill));
                 TextView stamp=material?tnum(shortTime(ph.atMs),10.5f,Color.WHITE):mono(shortTime(ph.atMs),10,Color.WHITE);
-                stamp.setBackground(shape(0xB3000000,9));
+                stamp.setBackground(shape(0xB3000000,material?10:8));
                 pad(stamp,6,2,6,2);
                 FrameLayout.LayoutParams tlp=new FrameLayout.LayoutParams(wrap,wrap,BOTTOM|Gravity.START);
                 tlp.setMargins(dp(6),0,0,dp(6));
@@ -2942,8 +2994,8 @@ public final class MainActivity extends Look {
                     option(list,"play",s,null,()->seek(at*1000,true));
                 }
             });
-            mk.setMinimumHeight(dp(44));
-            if(material){mk.setBackground(shape(card,20));pad(mk,16,8,14,8);}
+            mk.setMinimumHeight(dp(material?54:44));
+            if(material){mk.setBackground(shape(card,18));pad(mk,16,10,14,10);}
             else{pad(mk,2,6,2,6);}
             addInline(mk,text(String.valueOf(markList.size()),13,muted));gap(mk,6);
             put(mk,icon("next",15,muted),16,16,0);
@@ -3311,9 +3363,9 @@ public final class MainActivity extends Look {
         String desc=step<0?tr("Назад на 10 секунд","Back 10 seconds"):tr("Вперёд на 10 секунд","Forward 10 seconds");
         Runnable act=()->{if(prepared){Haptics.tick(this);seek(player.getCurrentPosition()+step*1000,false);}};
         if(material){
-            // Concept A / Pixel Recorder 4.2 vertical tonal skip pill (-10 / +10)
-            LinearLayout p=put(bar,col(),46,60,0);p.setGravity(CENTER);
-            p.setBackground(shape(tonalBg,23));
+            // Concentric 16dp squircle matching 1x speed badge (16dp + 12dp pad = 28dp player card!)
+            LinearLayout p=put(bar,col(),48,60,0);p.setGravity(CENTER);
+            p.setBackground(shape(tonalBg,16));
             put(p,icon(step<0?"rwd":"fwd",18,tonalFg),18,18,0);gap(p,2);
             TextView lbl=tnum(step<0?"-10":"+10",11,tonalFg);
             lbl.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
