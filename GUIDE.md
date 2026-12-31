@@ -23,7 +23,7 @@ Open **Settings → Appearance & recording** to switch visuals immediately witho
 
 - **Interface style:**
   - **Material You** *(default)* — Google **Material 3 Expressive** (Android 16) with Android 12+ wallpaper Dynamic Color, chunky capsule waveform bars, animated **wavy progress indicators**, segmented Android 16 cards, floating pill dock, and expressive transport controls.
-  - **Nothing** — high-contrast OLED layout with the compact Ndot `umarell` logo, elongated cassette hero card with 5×7 LED clock and live spinning reels, flicker-free 1:1 dot-matrix waveform, circular buttons, editorial serif titles, and 5-dot chevrons.
+  - **Nothing** — high-contrast borderless OLED matte-graphite layout with the compact Ndot `umarell` logo, elongated cassette hero card (`5×7` glowing LED clock, elevated capsule with 6-tooth sprocket reels), smooth in-place morph into the focused live dot-matrix waveform card while recording, stadium-pill recent cards, and 5-dot chevrons.
 - **App icon:** switchable adaptive home-screen icon (**Material 3 Expressive** with Android 13+ Themed Icon support, or **Nothing** dot-matrix) — auto-syncs with your chosen style or can be picked independently.
 - **Dark theme:** toggle between dark and light palettes in either style.
 - **App language:** *System / Русский / English* — updates all screens and launcher shortcuts.

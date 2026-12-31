@@ -313,7 +313,7 @@ public class Probe extends Instrumentation {
         L10n.setMode(sp,L10n.MODE_RU);
         require("Русский".equals(L10n.shortModeLabel(sp)),"RU short label");
         // 1:1 contiguous live waveform shift invariance (proves zero flicker/aliasing across ticks)
-        int nothingCols=55, matCols=27;
+        int nothingCols=49, matCols=27;
         int nStart=LiveWaveform.NOW-(nothingCols/2), mStart=LiveWaveform.NOW-(matCols/2);
         require(nStart>=0&&nStart+nothingCols<=LiveWaveform.COLUMNS,"Nothing 1:1 live window");
         require(mStart>=0&&mStart+matCols<=LiveWaveform.COLUMNS,"Material 1:1 live window");

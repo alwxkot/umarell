@@ -2,6 +2,14 @@
 
 All notable changes to **Umarell** are documented in this file.
 
+## [0.9.3] — 2026-12-31
+### Changed — Nothing OS 3.0 Concept 1 Pixel-Accurate Overhaul
+- **Borderless matte-graphite hierarchy (dark mode):** removed gray outlines across Nothing dark cards, buttons, settings groups, and recent rows; lifted surface tones to authentic Concept 1 matte graphite (`#1A1A1C` cards, `#1E1E20` circular buttons, `#2B2B2D` topic pill) on `#000000` OLED black.
+- **Proportional tall Hero Cassette Card (`H / W ≈ 1.09` on every screen size/DPI):** Hero card now scales proportionally to screen width & height (no more fixed `760dp` threshold), eliminating excess bottom black space and matching Concept 1's vertical rhythm on every Android display.
+- **Authentic cassette window & sprocket holes (`CassetteReelsView`):** elevated light-graphite capsule (`#292A2D`, lighter than the card) with large concentric sprocket reels (`~80%` of capsule height), solid thick outer ring, 6 inward-pointing cassette teeth aligned to 12/2/4/6/8/10 o'clock, dark inner hole, and symmetric 9-tick center tape gauge.
+- **In-place Cassette ↔ Live Wave morph on Nothing Recording:** tapping Record smoothly morphs the Hero Cassette Card height in place into the focused live dot-matrix waveform card (Concept 1 right phone: glowing `● REC MM:SS`, `MARK MM:SS` badge, large live transcript, borderless `PHOTO` pill, and `66dp` white-ring Stop button); stopping morphs cleanly back into the cassette card.
+- **Denser 6-row `umarell` Ndot logo, glowing `00:00:00` clock, sculpted waveform & full-width dock:** denser dots with soft OLED glow, single-dot waveform valleys with readable top/bottom ruler ticks, full stadium-pill recent cards (`56dp`, `R=28dp`) with bright dotted chevrons, and edge-aligned `58dp` circular dock buttons with circular ripple masks.
+
 ## [0.9.2] — 2026-12-31
 ### Added
 - **In-place Home ↔ Recording transformation (Material 3 Expressive & Nothing):** starting or stopping a recording now transforms the Home screen cleanly in place with zero sideways slide navigation. The logo, Hero Card, and bottom dock stay locked in identical screen coordinates while the top-right gear morphs into the live recording badge, Recent recordings morph into live transcript + `Photo` + `Mark`, and dock icons morph (`Import → Pause`, `Record → Stop`, `Archive → Mark`). In **Nothing** mode, the tall Hero Cassette Card stays visible throughout recording with live ticking Ndot clock, gently spinning cassette reels, and scrolling dot-matrix waveform; pausing updates in place without resetting reel rotation.

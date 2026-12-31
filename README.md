@@ -78,7 +78,7 @@
 
 ## Installation
 
-1. Download the latest signed APK from [**Releases**](https://github.com/alwxkot/umarell/releases/latest) (`Umarell-0.9.2.apk`, Android 8.0+, `arm64-v8a` / `armeabi-v7a`).
+1. Download the latest signed APK from [**Releases**](https://github.com/alwxkot/umarell/releases/latest) (`Umarell-0.9.3.apk`, Android 8.0+, `arm64-v8a` / `armeabi-v7a`).
 2. Install the APK on your Android device (updates install seamlessly on top of older versions while preserving recordings, topics, and settings).
 3. Grant **Microphone** and **Notifications** permissions on first recording (**Camera** is requested only if you open the mini-camera).
 4. See the full [User Guide (GUIDE.md)](GUIDE.md) for all features, styles, and tips.
