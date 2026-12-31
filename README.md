@@ -57,7 +57,7 @@
 - **Open Folder & Compact `M4A`** — saves to `Download/Umarell/<Topic>/` without duplicating storage (`M4A` by default ~15–30 MB per 1.5 h, or lossless `WAV` in Settings).
 - **Import Audio/Video & System Share** — share any `WAV / M4A / MP3 / OGG` audio or `MP4 / MKV / WEBM` video directly from your file manager or messenger via **Share → Umarell**.
 - **Call Recordings Auto-Import** — optionally connect your phone's call recording folder to transcribe calls into **Calls** grouped by contact name.
-- **Two Built-In Canonical UI Styles (`Material You` & `Nothing`)** — switch globally in **Settings → Interface style** between **Material You** (real Android 12+ wallpaper Dynamic Color, smooth capsule waveform, M3 chips & switches — default) and **Nothing** (pure OLED dark/light, 5×7 dot-matrix clock, rotating cassette reels, dot-matrix waveform, 5-dot chevrons), plus Dark/Light themes and System / Русский / English UI.
+- **Two Built-In Canonical UI Styles & Switchable App Icons (`Material 3 Expressive` & `Nothing`)** — switch globally in **Settings → Appearance** between **Material 3 Expressive** (Android 12+ wallpaper Dynamic Color, chunky capsule waveform, animated wavy progress bars, segmented Android 16 cards — default) and **Nothing** (pure OLED dark/light, 5×7 LED clock, recessed cassette reels, dot-matrix waveform, 5-dot chevrons), complete with matching switchable adaptive launcher icons (including Android 13+ Themed Icon support), Dark/Light themes, and System / Русский / English UI.
 
 ---
 
@@ -78,7 +78,7 @@
 
 ## Installation
 
-1. Download the latest signed APK from [**Releases**](https://github.com/alwxkot/umarell/releases/latest) (`Umarell-0.9.0.apk`, Android 8.0+, `arm64-v8a` / `armeabi-v7a`).
+1. Download the latest signed APK from [**Releases**](https://github.com/alwxkot/umarell/releases/latest) (`Umarell-0.9.1.apk`, Android 8.0+, `arm64-v8a` / `armeabi-v7a`).
 2. Install the APK on your Android device (updates install seamlessly on top of older versions while preserving recordings, topics, and settings).
 3. Grant **Microphone** and **Notifications** permissions on first recording (**Camera** is requested only if you open the mini-camera).
 4. See the full [User Guide (GUIDE.md)](GUIDE.md) for all features, styles, and tips.

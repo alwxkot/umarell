@@ -288,7 +288,12 @@ public class Probe extends Instrumentation {
         require(Look.STYLE_NOTHING.equals(sp.getString(Look.PREF_STYLE,Look.STYLE_MATERIAL)),"switch to Nothing style");
         sp.edit().putString(Look.PREF_STYLE,Look.STYLE_MATERIAL).apply();
         require(Look.STYLE_MATERIAL.equals(sp.getString(Look.PREF_STYLE,Look.STYLE_MATERIAL)),"switch back to Material You");
-        result.putString("v090","OK dualStyle(material/nothing)");
+        // Verify AppIcon preference defaults and switches cleanly (skip PackageManager mutation in isolated sandbox)
+        require(AppIcon.ICON_MATERIAL.equals(AppIcon.mode(sp)),"default icon follows style");
+        sp.edit().putString(AppIcon.PREF_ICON,AppIcon.ICON_NOTHING).apply();
+        require(AppIcon.ICON_NOTHING.equals(AppIcon.mode(sp)),"switch icon pref to Nothing");
+        sp.edit().putString(AppIcon.PREF_ICON,AppIcon.ICON_MATERIAL).apply();
+        result.putString("v090","OK dualStyle(material/nothing)+appIcon");
     }
     void runBench(Context c,String outName)throws Exception{
         File ext=c.getExternalFilesDir(null);

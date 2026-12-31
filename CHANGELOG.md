@@ -2,6 +2,17 @@
 
 All notable changes to **Umarell** are documented in this file.
 
+## [0.9.1] — 2026-12-31
+### Added
+- **Switchable Adaptive App Icon (Material 3 Expressive & Nothing):** choose between the Google Material 3 Expressive icon (chunky blue/coral capsule waveform with Android 13+ `<monochrome>` Themed Icon support) and the Nothing dot-matrix icon via **Settings → App icon** (also auto-synced when switching **Interface style**), with dynamic App Shortcuts wired to the active launcher alias.
+- **Google Material 3 Expressive polish (Android 16):**
+  - Animated sinusoidal **`WavyProgressView`** (`LinearWavyProgressIndicator`) on background transcription banners, language pack downloads, and processing dialogs.
+  - **Chunky 27-bar capsule waveform** with dynamic peak contrast and a bold coral-red center playhead pill.
+  - **Android 16 segmented grouped cards** (`22dp` outer / `6dp` inner corners with `3dp` gaps) across Recent recordings, Detail actions, and modular Settings groups (*Appearance*, *Recording & speech*, *Controls*).
+  - **Unified floating pill dock** on Home and Recording, tabular `tnum` timestamps, and Google Pixel Recorder 4.2 transport bar (vertical `-10` / `+10` pills, wide oblong morphing `Play` button, rounded-square speed badge).
+  - **Letter-shatter easter egg in Material You:** 7 taps on `Umarell` now scatter the actual bouncing/rotating letters `U m a r e l l` in Monet colors before smoothly reassembling into the wordmark.
+- **Nothing Concept 1 & 2 exact 1:1 refinement:** recessed dark capsule cassette window with refined sprocket reels, clean open `0` in `5×7` LED `DotClockView`, denser `umarell` dot-matrix wordmark with vertical `ll` and red base dots, uniform-height dock with filled mic icon, focused live recording card (`● REC` + `MARK MM:SS` + inline `PHOTO` pill), dead-center Player `Play` button with first-viewport visible transcript, and modular Settings cards with crisp white OFF toggle thumbs.
+
 ## [0.9.0] — 2026-12-31
 ### Added
 - **Dual canonical UI style engine** switchable globally in **Settings → Interface style** (no restart required):

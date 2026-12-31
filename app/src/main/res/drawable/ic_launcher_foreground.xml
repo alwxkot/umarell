@@ -2,8 +2,26 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:strokeColor="#F6F5F2" android:strokeWidth="5" android:strokeLineCap="round"
-        android:pathData="M31,51v6M38.5,41v26M46,46v16M61.5,42v24M69,48v12M76.5,52v4" />
-    <path android:strokeColor="#FF3927" android:strokeWidth="5" android:strokeLineCap="round"
-        android:pathData="M54,33v42" />
+    <!-- Authentic Nothing dot-matrix waveform emblem (7 columns) -->
+    <!-- Col 1 (x=30): 1 dot -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M30,54m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0" />
+    <!-- Col 2 (x=38): 5 dots -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M38,38m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0M38,46m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0M38,54m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0M38,62m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0M38,70m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0" />
+    <!-- Col 3 (x=46): 3 dots -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M46,46m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0M46,54m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0M46,62m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0" />
+    <!-- Col 4 (x=54): Nothing Red center column (7 dots) -->
+    <path android:fillColor="#D71921"
+        android:pathData="M54,30m-2.4,0a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0M54,38m-2.4,0a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0M54,46m-2.4,0a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0M54,54m-2.4,0a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0M54,62m-2.4,0a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0M54,70m-2.4,0a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0M54,78m-2.4,0a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0" />
+    <!-- Col 5 (x=62): 5 dots -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M62,38m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0M62,46m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0M62,54m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0M62,62m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0M62,70m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0" />
+    <!-- Col 6 (x=70): 3 dots -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M70,46m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0M70,54m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0M70,62m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0" />
+    <!-- Col 7 (x=78): 1 dot -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M78,54m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0" />
 </vector>

@@ -22,13 +22,14 @@
 Open **Settings → Appearance & recording** to switch visuals immediately without restarting:
 
 - **Interface style:**
-  - **Material You** *(default)* — canonical Google Material 3 with Android 12+ wallpaper Dynamic Color, smooth capsule waveform, M3 chips, and tonal controls.
-  - **Nothing** — high-contrast OLED layout with the dot-matrix `umarell` logo, 5×7 LED dot-matrix clock, rotating cassette reels, dot-matrix waveform, circular buttons, and 5-dot chevrons.
+  - **Material You** *(default)* — Google **Material 3 Expressive** (Android 16) with Android 12+ wallpaper Dynamic Color, chunky capsule waveform bars, animated **wavy progress indicators**, segmented Android 16 cards, floating pill dock, and expressive transport controls.
+  - **Nothing** — high-contrast OLED layout with the dot-matrix `umarell` logo, 5×7 LED clock, recessed cassette reel window, dot-matrix waveform, circular buttons, editorial serif titles, and 5-dot chevrons.
+- **App icon:** switchable adaptive home-screen icon (**Material 3 Expressive** with Android 13+ Themed Icon support, or **Nothing** dot-matrix) — auto-syncs with your chosen style or can be picked independently.
 - **Dark theme:** toggle between dark and light palettes in either style.
 - **App language:** *System / Русский / English* — updates all screens and launcher shortcuts.
 - **Haptic feedback:** subtle tactile feedback on UI actions (toggleable in Settings; always automatically muted while recording so vibration never leaks into the microphone).
 
-*Easter egg:* tap the `Umarell` / `umarell` logo 7 times on the Home screen.
+*Easter egg:* tap the header logo 7 times on the Home screen — `Umarell` bursts into bouncing letters in **Material You**, or into dot-matrix particles in **Nothing**.
 
 ---
 

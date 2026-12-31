@@ -1,5 +1,6 @@
 package org.locallecture.recorder;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutInfo;
@@ -18,7 +19,9 @@ final class Shortcuts {
         try {
             ShortcutManager sm = c.getSystemService(ShortcutManager.class);
             if (sm == null) return;
+            ComponentName host = AppIcon.activeComponent(c);
             ShortcutInfo rec = new ShortcutInfo.Builder(c, "sc_record")
+                    .setActivity(host)
                     .setShortLabel(en ? "Start recording" : "Начать запись")
                     .setLongLabel(en ? "Start recording now" : "Начать новую запись")
                     .setIcon(Icon.createWithResource(c, R.drawable.ic_sc_record))
@@ -28,6 +31,7 @@ final class Shortcuts {
                     .setRank(0)
                     .build();
             ShortcutInfo latest = new ShortcutInfo.Builder(c, "sc_latest")
+                    .setActivity(host)
                     .setShortLabel(en ? "Latest recording" : "Последняя запись")
                     .setLongLabel(en ? "Open latest recording" : "Открыть последнюю запись")
                     .setIcon(Icon.createWithResource(c, R.drawable.ic_sc_latest))
@@ -37,6 +41,7 @@ final class Shortcuts {
                     .setRank(1)
                     .build();
             ShortcutInfo arch = new ShortcutInfo.Builder(c, "sc_archive")
+                    .setActivity(host)
                     .setShortLabel(en ? "Archive" : "Архив")
                     .setLongLabel(en ? "Open recordings archive" : "Открыть архив записей")
                     .setIcon(Icon.createWithResource(c, R.drawable.ic_sc_archive))
