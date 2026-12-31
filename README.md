@@ -54,7 +54,7 @@
 - **Topics, Archive Search & Selective Storage Cleanup** — organize recordings into custom topics, search across titles and full transcript text, or multi-select recordings in Archive to delete **audio only** (keep transcripts), delete **transcripts only**, move topics, or export multiple recordings into a single **Full archive (ZIP)**.
 - **Open Folder & Compact `M4A`** — saves to `Download/Umarell/<Topic>/` without duplicating storage (`M4A` by default ~15–30 MB per 1.5 h, or lossless `WAV` in Settings).
 - **Import Audio/Video & System Share** — share any `WAV / M4A / MP3 / OGG` audio or `MP4 / MKV / WEBM` video directly from your file manager or messenger via **Share → Umarell**.
-- **Call Recordings Auto-Import** — optionally connect your phone's call recording folder (e.g. `Recordings/Record/Call` on vivo) to transcribe calls into **Calls** grouped by contact name.
+- **Call Recordings Auto-Import** — optionally connect your phone's call recording folder to transcribe calls into **Calls** grouped by contact name.
 - **RU / EN Interface + Dark & Light Themes** — instant System / Русский / English switching in Settings, dark (`Eigengrau`) and light palettes, with more visual styles planned.
 
 ---
@@ -76,18 +76,16 @@
 
 ## Installation
 
-1. Download the latest signed APK from [**Releases**](https://github.com/alwxkot/umarell/releases/latest) (`Umarell-0.8.0.apk`, Android 8.0+, `arm64-v8a` / `armeabi-v7a`).
+1. Download the latest signed APK from [**Releases**](https://github.com/alwxkot/umarell/releases/latest) (`Umarell-0.8.1.apk`, Android 8.0+, `arm64-v8a` / `armeabi-v7a`).
 2. Install the APK on your Android device (updates install seamlessly on top of older versions while preserving recordings, topics, and settings).
 3. Grant **Microphone** and **Notifications** permissions on first recording (**Camera** is requested only if you open the mini-camera).
 
 ### Important: Background Battery Settings
 
-Aggressive OEM battery managers can freeze long recordings or background transcription when the screen turns off. Enable unrestricted background usage once (**Settings → Background battery** inside Umarell opens the app info page directly):
+Many Android phones aggressively pause background apps when the screen turns off. To ensure long recordings and background transcription never stop, enable unrestricted background usage once (**Settings → Background battery** inside Umarell opens the app settings page directly):
 
-- **vivo / iQOO (OriginOS):** Settings → Apps → Umarell → Battery → **Allow high background power consumption**.
-- **Xiaomi / POCO (HyperOS / MIUI):** App info → Battery saver → **No restrictions** + enable **Autostart**.
-- **Huawei / Honor / OPPO / Realme:** App Launch / Battery → disable automatic management, allow background activity.
-- **Samsung / Pixel / AOSP:** App info → Battery → **Unrestricted**.
+- **App info → Battery:** select **Unrestricted** (or **Allow high background power consumption** / **No restrictions**, depending on your Android skin).
+- If your device has an **Autostart / Background activity** switch, enable it for **Umarell**.
 
 ---
 

@@ -4,7 +4,7 @@ Thanks for your interest in improving **Umarell**!
 
 ## Reporting Bugs & Suggesting Ideas
 - Check existing [Issues](https://github.com/alwxkot/umarell/issues) before opening a new one.
-- For bug reports, please include your **Android version**, **device model / OEM firmware** (e.g., Pixel, Samsung One UI, vivo OriginOS, Xiaomi HyperOS), and **Umarell version**.
+- For bug reports, please include your **Android version**, **device model**, and **Umarell version**.
 - Ideas for new visual styles/themes, UX gestures, and language support are very welcome!
 
 ## Building from Source

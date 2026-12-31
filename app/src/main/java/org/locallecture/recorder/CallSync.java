@@ -12,8 +12,8 @@ import java.util.regex.*;
 import org.json.*;
 
 /**
- * Watches a user-chosen call recording folder (e.g., vivo Recordings/Record/Call via SAF)
- * and transcribes new call recordings into topic "Звонки" with contact subtopics ("Мамуся", "Неизвестные", etc.).
+ * Watches a user-chosen call recording folder (via SAF)
+ * and transcribes new call recordings into topic "Звонки" with contact subtopics.
  */
 final class CallSync {
     static final String PREF_TREE_URI = "call_tree_uri";
@@ -26,7 +26,7 @@ final class CallSync {
     // A generation proves that a mode and its baseline were saved together.
     static final String PREF_CONFIRMATION = "call_confirmed_generation";
 
-    private static final Pattern P_VIVO = Pattern.compile("^(.*?)[_\\-\\s]+(20\\d{6})[_\\-\\s]+(\\d{6})$");
+    private static final Pattern P_CONTACT_TS = Pattern.compile("^(.*?)[_\\-\\s]+(20\\d{6})[_\\-\\s]+(\\d{6})$");
     private static final Pattern P_DASH = Pattern.compile("^(.*?)[_\\-\\s]+(20\\d{2}-\\d{2}-\\d{2})[_\\-\\s]+(\\d{2}[-:]\\d{2}[-:]\\d{2})$");
     private static final Pattern P_SHORT = Pattern.compile("^(.*?)[_\\-\\s]+(\\d{6})[_\\-\\s]+(\\d{6})$");
     private static final Pattern P_COMPACT = Pattern.compile("^(.*?)[_\\-\\s]+(20\\d{12})$");
@@ -107,7 +107,7 @@ final class CallSync {
         String who = stem;
 
         Matcher m;
-        if ((m = P_VIVO.matcher(stem)).matches()) {
+        if ((m = P_CONTACT_TS.matcher(stem)).matches()) {
             who = m.group(1);
             created = parseDate(m.group(2) + "_" + m.group(3), "yyyyMMdd_HHmmss", created);
         } else if ((m = P_DASH.matcher(stem)).matches()) {

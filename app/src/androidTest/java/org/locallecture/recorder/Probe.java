@@ -446,13 +446,13 @@ public class Probe extends Instrumentation {
             require(Subjects.remove(p,added.id),"remove topic");
             require(!Subjects.selected(p).id.equals(added.id),"fallback selected");
 
-            // Verify CallSync filename parsing (vivo format: contacts & unknown numbers)
-            CallSync.ParsedCall p1=CallSync.parseCallFile("Мамуся_20261230_213200.m4a",0);
-            require("Мамуся".equals(p1.title)&&"Мамуся".equals(p1.subtopic)&&p1.createdMs>1700000000000L,"vivo contact parse");
+            // Verify CallSync filename parsing (contact + timestamp & unknown numbers)
+            CallSync.ParsedCall p1=CallSync.parseCallFile("Мама_20261230_213200.m4a",0);
+            require("Мама".equals(p1.title)&&"Мама".equals(p1.subtopic)&&p1.createdMs>1700000000000L,"contact parse");
             CallSync.ParsedCall p2=CallSync.parseCallFile("+79991234567_20261022_170350.m4a",0);
-            require("+79991234567".equals(p2.title)&&CallSync.UNKNOWN_SUBTOPIC.equals(p2.subtopic),"vivo phone parse");
+            require("+79991234567".equals(p2.title)&&CallSync.UNKNOWN_SUBTOPIC.equals(p2.subtopic),"phone parse");
             CallSync.ParsedCall p3=CallSync.parseCallFile("900_20261229_182859.m4a",0);
-            require("900".equals(p3.title)&&CallSync.UNKNOWN_SUBTOPIC.equals(p3.subtopic),"vivo short number parse");
+            require("900".equals(p3.title)&&CallSync.UNKNOWN_SUBTOPIC.equals(p3.subtopic),"short number parse");
 
             // Verify selective delete: deleteAudioOnly (text-only survives) + deleteTranscriptOnly (audio-only survives)
             String id="qa_edit_"+Store.newId();

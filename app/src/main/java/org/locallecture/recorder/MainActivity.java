@@ -689,8 +689,8 @@ public final class MainActivity extends Look {
         add(b,text(ok
                 ?tr("Ограничения батареи отключены — Umarell сможет вести длинную запись и расшифровку с выключенным экраном.",
                     "Battery restrictions are disabled — Umarell can record and transcribe with the screen off.")
-                :tr("Чтобы система (особенно vivo / OriginOS, Xiaomi, Huawei) не останавливала запись и расшифровку в фоне, разреши для Umarell высокое фоновое энергопотребление (или режим «Без ограничений»).",
-                    "To prevent the OS (especially vivo / OriginOS, Xiaomi, Huawei) from stopping background recording or transcription, allow unrestricted / high background battery usage for Umarell."),
+                :tr("Чтобы система не останавливала длинную запись и расшифровку с выключенным экраном, разреши для Umarell работу в фоне без ограничений (высокое фоновое энергопотребление).",
+                    "To prevent Android from stopping long recordings or transcription with the screen off, allow unrestricted background battery usage for Umarell."),
                 14,fg));
         gap(b,16);
         pill(b,tr("Настройки Umarell","Umarell app settings"),()->{
@@ -708,8 +708,8 @@ public final class MainActivity extends Look {
     }
     private void firstRunBatterySheet(){
         LinearLayout b=bottom(tr("Настрой работу в фоне","Set up background battery"));
-        add(b,text(tr("Чтобы система (особенно vivo / OriginOS, Xiaomi, Huawei) не останавливала длинную запись и расшифровку с выключенным экраном, разреши для Umarell высокое фоновое энергопотребление (или режим «Без ограничений»).",
-                "To prevent the OS (especially vivo / OriginOS, Xiaomi, Huawei) from stopping long recordings or transcription with the screen off, allow unrestricted background battery usage for Umarell."),14,fg));
+        add(b,text(tr("Чтобы система не останавливала длинную запись и расшифровку с выключенным экраном, разреши для Umarell работу в фоне без ограничений (высокое фоновое энергопотребление).",
+                "To prevent Android from stopping long recordings or transcription with the screen off, allow unrestricted background battery usage for Umarell."),14,fg));
         gap(b,16);
         pill(b,tr("Открыть настройки Umarell","Open Umarell settings"),()->{
             closeSheet();
@@ -754,7 +754,7 @@ public final class MainActivity extends Look {
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,
-                Uri.parse("content://com.android.externalstorage.documents/document/primary%3ARecordings%2FRecord%2FCall"));
+                Uri.parse("content://com.android.externalstorage.documents/document/primary%3ARecordings"));
         try{internalActivityLaunch=true;startActivityForResult(i,PICK_CALL_DIR);}
         catch(ActivityNotFoundException e){internalActivityLaunch=false;toast(tr("Не удалось открыть выбор папки","Cannot open folder picker"));}
     }
@@ -764,8 +764,8 @@ public final class MainActivity extends Look {
         if(!CallSync.needsConfirmation(this))add(b,text(on
                 ?tr("Папка подключена: "+CallSync.folderLabel(this)+"\n\nНовые записи звонков автоматически расшифровываются в тему «Звонки» с подтемами по именам контактов и «Неизвестные».",
                     "Connected folder: "+CallSync.folderLabel(this)+"\n\nNew call recordings are transcribed automatically into \"Calls\" grouped by contact name and \"Unknown\".")
-                :tr("Выбери папку, куда телефон сохраняет записи звонков (на vivo это Recordings/Record/Call). Затем выбери, какие звонки нужно расшифровать.",
-                    "Choose the folder where your phone saves call recordings (e.g. Recordings/Record/Call on vivo), then pick which calls to transcribe."),
+                :tr("Выбери папку, куда телефон сохраняет записи звонков (обычно внутри Recordings или Call). Затем выбери, какие звонки нужно расшифровать.",
+                    "Choose the folder where your phone saves call recordings (usually inside Recordings or Call), then pick which calls to transcribe."),
                 14,fg));
         gap(b,16);
         if(on){
@@ -838,8 +838,8 @@ public final class MainActivity extends Look {
         startPage("settings",anim);
         head(tr("Настройки","Settings"),()->home(ANIM_BACK));
         LinearLayout g1=settingsGroup(tr("Интерфейс и запись","Appearance & recording"));
-        settingsRow(g1,false,"moon",tr("Тёмная тема","Dark theme"),dark?tr("Eigengrau · включена","Eigengrau · on"):tr("Выключена","Off"),()->{
-            prefs.edit().putBoolean("night",!dark).apply();settingsScreen(ANIM_FADE);
+        settingsToggleRow(g1,false,"moon",tr("Тёмная тема","Dark theme"),dark?tr("Включена","On"):tr("Выключена","Off"),dark,()->{
+            prefs.edit().putBoolean("night",!dark).apply();Haptics.tick(this);settingsScreen(ANIM_FADE);
         });
         final LinearLayout[] appLangRef={null};
         appLangRef[0]=settingsRow(g1,true,"globe",tr("Язык приложения","App language"),L10n.modeLabel(prefs),()->pickAppLanguage(appLangRef[0]));
@@ -853,16 +853,16 @@ public final class MainActivity extends Look {
                 ()->{langPacksReturnPage="settings";langPacksScreen(ANIM_FORWARD);});
         settingsRow(g1,true,"layers",tr("Темы","Topics"),tr("Удерживай тему для управления","Long-press a topic to manage"),()->pickSubject(this::settingsScreen));
         boolean hapticsOn=Haptics.isEnabled(prefs);
-        settingsRow(g1,true,"vibrate",tr("Тактильный отклик","Haptic feedback"),
-                hapticsOn?tr("Включён · отключён во время записи","On · muted while recording"):tr("Выключен","Off"),()->{
+        settingsToggleRow(g1,true,"vibrate",tr("Тактильный отклик","Haptic feedback"),
+                hapticsOn?tr("Включён","On"):tr("Выключен","Off"),hapticsOn,()->{
                     boolean next=!Haptics.isEnabled(prefs);
                     Haptics.setEnabled(prefs,next);
                     if(next)Haptics.click(this);
                     settingsScreen();
                 });
         boolean volOn=prefs.getBoolean(PREF_VOL_KEYS,true);
-        settingsRow(g1,true,"volume",tr("Кнопки громкости","Volume buttons"),
-                volOn?tr("Включены · затвор камеры, метка и пауза","On · camera shutter, mark & pause"):tr("Выключены","Off"),()->{
+        settingsToggleRow(g1,true,"volume",tr("Кнопки громкости","Volume buttons"),
+                volOn?tr("Затвор камеры, метка и пауза","Camera shutter, mark & pause"):tr("Выключены","Off"),volOn,()->{
                     boolean next=!prefs.getBoolean(PREF_VOL_KEYS,true);
                     prefs.edit().putBoolean(PREF_VOL_KEYS,next).apply();
                     Haptics.tick(this);
@@ -1081,6 +1081,13 @@ public final class MainActivity extends Look {
         if(divider)line(group);
         LinearLayout v=item(group,symbol,title,desc,act);
         put(v,icon("next",16,muted),20,20,0);
+        return v;
+    }
+    private LinearLayout settingsToggleRow(LinearLayout group,boolean divider,String symbol,String title,String desc,boolean on,Runnable act){
+        if(divider)line(group);
+        LinearLayout v=item(group,symbol,title,desc,act);
+        gap(v,10);
+        put(v,togglePill(on),44,24,0);
         return v;
     }
     private void face(boolean isLive){

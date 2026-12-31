@@ -2,6 +2,12 @@
 
 All notable changes to **Umarell** are documented in this file.
 
+## [0.8.1] — 2026-12-31
+### Changed
+- **Universal wording:** removed device-specific brand/folder mentions from the app UI, documentation, and issue templates so call import and background battery hints apply cleanly to all Android phones.
+- **Signature red tail on `umarell` logo & easter egg:** the final `l` of the dot-matrix `umarell` header logo now ends with two red accent dots, and the 7-tap shatter easter egg scatters and reassembles those exact red dots seamlessly.
+- **Dotted chevrons & toggle switches:** all right/dropdown chevrons now render as crisp 5-dot matrices, and boolean settings rows (**Dark theme**, **Haptic feedback**, **Volume buttons**) now use inverted monochrome toggle switches instead of chevrons.
+
 ## [0.8.0] — 2026-12-31
 ### Added
 - **Swipe actions on recording cards** (Home & Archive): swipe left to reveal red **Delete** button, swipe right to reveal **Topic** quick-move button. Replaced long-press menu on Home with swipes; kept long-press in Archive for multi-select.

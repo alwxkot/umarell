@@ -226,6 +226,21 @@ abstract class Look extends Activity {
         return outline;
     }
     View icon(String k,int size,int ink){
+        if(k.equals("next")||k.equals("down")){
+            final boolean down=k.equals("down");
+            Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(ink);p.setStyle(Paint.Style.FILL);
+            return new View(this){
+                protected void onDraw(Canvas c){
+                    float scale=dp(size)/24f;
+                    c.translate((getWidth()-dp(size))/2f,(getHeight()-dp(size))/2f);
+                    c.scale(scale,scale);
+                    float[][] pts=down
+                            ?new float[][]{{6.2f,9.4f},{9.1f,12.2f},{12f,15f},{14.9f,12.2f},{17.8f,9.4f}}
+                            :new float[][]{{9.4f,6.2f},{12.2f,9.1f},{15f,12f},{12.2f,14.9f},{9.4f,17.8f}};
+                    for(float[] pt:pts)c.drawCircle(pt[0],pt[1],1.25f,p);
+                }
+            };
+        }
         Path path=k.equals("gear")?gear():PathParser.createPathFromPathData(path(k));
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(ink);p.setStrokeWidth(k.equals("more")||k.equals("more_vert")?3:1.75f);
         p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
@@ -235,6 +250,37 @@ abstract class Look extends Activity {
                 float scale=dp(size)/24f;
                 c.translate((getWidth()-dp(size))/2f,(getHeight()-dp(size))/2f);
                 c.scale(scale,scale);c.drawPath(path,p);
+            }
+        };
+    }
+    View togglePill(boolean on){
+        return new View(this){
+            final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+            final RectF r=new RectF();
+            protected void onDraw(Canvas c){
+                float w=getWidth(), h=getHeight();
+                float rad=h*0.5f;
+                if(on){
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(fg);
+                    r.set(0,0,w,h);
+                    c.drawRoundRect(r,rad,rad,p);
+                    p.setColor(bg);
+                    c.drawCircle(w-rad,rad,rad-dp(3.5f),p);
+                }else{
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(dim);
+                    r.set(0,0,w,h);
+                    c.drawRoundRect(r,rad,rad,p);
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(dp(1.2f));
+                    p.setColor(rule);
+                    r.set(dp(0.6f),dp(0.6f),w-dp(0.6f),h-dp(0.6f));
+                    c.drawRoundRect(r,rad,rad,p);
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(muted);
+                    c.drawCircle(rad,rad,rad-dp(3.8f),p);
+                }
             }
         };
     }
@@ -261,8 +307,10 @@ abstract class Look extends Activity {
                 float left=u*.5f;
                 for(int l=0;l<LOGO_LETTERS.length;l++){
                     for(int y=0;y<8;y++)for(int x=0;x<LOGO_WIDTHS[l];x++)
-                        if((LOGO_LETTERS[l][y]&(1<<(LOGO_WIDTHS[l]-1-x)))!=0)
+                        if((LOGO_LETTERS[l][y]&(1<<(LOGO_WIDTHS[l]-1-x)))!=0){
+                            p.setColor(l==6&&y==7?accent:fg);
                             c.drawCircle(left+x*u,getHeight()/2f+(y-3.85f)*u,u*.39f,p);
+                        }
                     left+=(LOGO_WIDTHS[l]+1)*u;
                 }
             }
@@ -334,7 +382,7 @@ abstract class Look extends Activity {
                 d.vy=(float)Math.sin(angle)*burst-(90f+rng.nextFloat()*240f)*density;
                 d.bounce=0.52f+rng.nextFloat()*0.24f;
                 d.delay=(l/(float)(LOGO_LETTERS.length-1))*0.34f+rng.nextFloat()*0.12f;
-                d.red=rng.nextFloat()<0.15f;
+                d.red=(l==6&&y==7);
                 dots.add(d);
             }
             left+=(LOGO_WIDTHS[l]+1)*u;
@@ -416,14 +464,8 @@ abstract class Look extends Activity {
                 super.onDetachedFromWindow();
             }
             @Override protected void onDraw(Canvas c){
-                float elapsed=(System.nanoTime()-startNs)/1e9f;
-                float colorFade=elapsed>2.55f?Math.min(1f,(elapsed-2.55f)/0.9f):0f;
                 for(LogoDot d:dots){
-                    if(d.red&&colorFade<1f){
-                        paint.setColor(blendColor(redColor,baseColor,colorFade));
-                    }else{
-                        paint.setColor(baseColor);
-                    }
+                    paint.setColor(d.red?redColor:baseColor);
                     c.drawCircle(d.x,d.y,d.r,paint);
                 }
             }
@@ -432,12 +474,6 @@ abstract class Look extends Activity {
         fx.setFocusable(false);
         shatterOverlay=fx;
         overlayHost.addView(fx,new FrameLayout.LayoutParams(fill,fill));
-    }
-    private static int blendColor(int a,int b,float t){
-        int aA=Color.alpha(a), rA=Color.red(a), gA=Color.green(a), bA=Color.blue(a);
-        int aB=Color.alpha(b), rB=Color.red(b), gB=Color.green(b), bB=Color.blue(b);
-        return Color.argb(Math.round(aA+(aB-aA)*t),Math.round(rA+(rB-rA)*t),
-                Math.round(gA+(gB-gA)*t),Math.round(bA+(bB-bA)*t));
     }
     View recordButton(boolean stop){
         return new View(this){
