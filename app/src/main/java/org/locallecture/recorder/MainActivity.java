@@ -51,6 +51,8 @@ public final class MainActivity extends Look {
     private long seen,pendingSeekMs=-1;
     private String language;
     private TextView timer,state,wordsView,note,workText,position,photoBtnLabel,queueNote;
+    private DotClockView dotTimer;
+    private CassetteReelsView cassetteReels;
     private Signal meter;
     private LinearLayout results,playControl,editToggleBox;
     private ProgressBar progressBar;
@@ -315,7 +317,11 @@ public final class MainActivity extends Look {
                 running(!page.equals("run")?ANIM_FORWARD:ANIM_NONE);
             }
             if(shown==RECORDING){
-                timer.setText(Store.time(recorded));meter.showLive();
+                String tStr=Store.time(recorded);
+                if(timer!=null)timer.setText(tStr);
+                if(dotTimer!=null)dotTimer.setTimeText(tStr);
+                if(cassetteReels!=null)cassetteReels.setSpinning(!paused);
+                meter.showLive();
                 state.setText((paused?"Ⅱ  ":"●  ")+recordStatus);
                 note.setText(latestMark.isEmpty()?"":tr("Метка  ","Mark  ")+latestMark);
                 if(photoBtnLabel!=null)photoBtnLabel.setText(photoCount>0?tr("Фото · ","Photo · ")+photoCount:tr("Фото","Photo"));
@@ -361,6 +367,7 @@ public final class MainActivity extends Look {
         if(!where.equals("run")&&cameraOpen)closeCameraOverlay(false);
         closeSheet();release();page=where;generation++;editMode=false;pendingSeekMs=-1;pendingSeekPlay=false;lastScrollTouch=0;base(anim);
         jobBanner=null;jobLabel=null;jobProgress=null;photoBtnLabel=null;queueNote=null;recPhotoStrip=null;recPhotoScroll=null;
+        timer=null;dotTimer=null;cassetteReels=null;
         langPackList=null;activeDlBar=null;activeDlLabel=null;
         seekBadgeLeft=null;seekBadgeRight=null;seekAccSide=0;seekAccSec=0;
         if(seekBadgeHide!=null){ui.removeCallbacks(seekBadgeHide);seekBadgeHide=null;}
@@ -427,14 +434,6 @@ public final class MainActivity extends Look {
     private String lang(){return LangPacks.languageName(language,isEn);}
     private int shortSide(){return Math.min(520,getResources().getConfiguration().screenWidthDp);}
     private int height(){return getResources().getConfiguration().screenHeightDp;}
-    private LinearLayout selector(LinearLayout l,String symbol,String label,Runnable task,boolean limit){
-        LinearLayout r=row();put(r,icon(symbol,16,fg),18,20,0);gap(r,5);
-        TextView t=put(r,text(label,13,fg),wrap,wrap,0);single(t);
-        if(limit)t.setMaxWidth(dp(Math.max(115,shortSide()-220)));
-        gap(r,3);
-        if(task!=null){put(r,icon("down",14,muted),15,20,0);hit(r,label,task);}
-        return put(l,r,wrap,44,0);
-    }
     private Subjects.Item currentSubject(){return Subjects.selected(prefs);}
     private String appVersion(){
         try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
@@ -672,12 +671,99 @@ public final class MainActivity extends Look {
         cardBox.setTranslationY(-dp(6));
         cardBox.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(150).setInterpolator(EASE).start();
     }
+    private void pickStyle(View anchor){
+        dismissLangPopup();
+        LinearLayout cardBox=col();
+        GradientDrawable bgShape=shape(sheet,20);
+        bgShape.setStroke(Math.max(1,dp(1)),rule);
+        cardBox.setBackground(bgShape);
+        pad(cardBox,6,6,6,6);
+        int popW=dp(232);
+        PopupWindow pw=new PopupWindow(cardBox,popW,wrap,true);
+        pw.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        pw.setOutsideTouchable(true);
+        pw.setElevation(dp(12));
+        pw.setOnDismissListener(()->{if(langPopup==pw)langPopup=null;});
+        String cur=styleMode();
+        String[][] styles={
+                {STYLE_MATERIAL,"Material You",tr("Динамические цвета Android","Dynamic Android colors")},
+                {STYLE_NOTHING,"Nothing",tr("Точечная матрица и OLED","Dot-matrix & OLED")}
+        };
+        for(String[] st:styles){
+            boolean active=cur.equals(st[0]);
+            LinearLayout r=put(cardBox,row(),fill,54,0);
+            pad(r,12,4,12,4);
+            put(r,icon(active?"check":"palette",17,active?accentText:muted),20,20,0);
+            gap(r,10);
+            LinearLayout colLbl=put(r,col(),0,wrap,1);
+            TextView t=add(colLbl,text(st[1],14,active?fg:muted));single(t);
+            if(active)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            TextView s=add(colLbl,text(st[2],11,muted));single(s);
+            hit(r,st[1],()->{
+                pw.dismiss();
+                if(!cur.equals(st[0])){
+                    prefs.edit().putString(PREF_STYLE,st[0]).apply();
+                    Haptics.click(this);
+                    settingsScreen(ANIM_FADE);
+                }
+            });
+        }
+        langPopup=pw;
+        int xOff=anchor!=null?anchor.getWidth()-popW:0;
+        pw.showAsDropDown(anchor,xOff,dp(6));
+        cardBox.setPivotX(popW);cardBox.setPivotY(0f);
+        cardBox.setAlpha(0f);cardBox.setScaleX(0.92f);cardBox.setScaleY(0.92f);
+        cardBox.setTranslationY(-dp(6));
+        cardBox.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(150).setInterpolator(EASE).start();
+    }
     private void selectors(LinearLayout box,Runnable done){
-        LinearLayout r=add(box,row());pad(r,15,0,15,0);
-        selector(r,"layers",L10n.topic(isEn,currentSubject().name),done==null?null:()->pickSubject(done),true);
+        if(!material){
+            // Nothing Concept 1 centered micro-pills: [ NO TOPIC ]  [ RU ]
+            LinearLayout r=add(box,row());r.setGravity(CENTER);pad(r,12,10,12,4);
+            String topicTxt=L10n.topic(isEn,currentSubject().name).toUpperCase(Locale.ROOT);
+            LinearLayout tPill=row();tPill.setGravity(CENTER);
+            GradientDrawable tBg=shape(dim,16);
+            tPill.setBackground(tBg);pad(tPill,11,5,10,5);
+            TextView tt=text(topicTxt,11,fg);tt.setTypeface(Typeface.MONOSPACE);tt.setLetterSpacing(0.06f);single(tt);
+            tt.setMaxWidth(dp(Math.max(120,shortSide()-200)));
+            addInline(tPill,tt);
+            if(done!=null){gap(tPill,4);put(tPill,icon("down",11,muted),12,12,0);hit(tPill,topicTxt,()->pickSubject(done));}
+            put(r,tPill,wrap,wrap,0);
+            gap(r,8);
+            final LinearLayout[] langAnchor={null};
+            String codeTxt=language.toUpperCase(Locale.ROOT);
+            LinearLayout lPill=row();lPill.setGravity(CENTER);
+            lPill.setBackground(shape(fg,16));pad(lPill,11,5,11,5);
+            TextView lt=text(codeTxt,11,bg);lt.setTypeface(Typeface.MONOSPACE);
+            lt.setTypeface(Typeface.create(Typeface.MONOSPACE,Typeface.BOLD));lt.setLetterSpacing(0.06f);
+            addInline(lPill,lt);
+            langAnchor[0]=lPill;
+            if(done!=null)hit(lPill,lang(),()->pickLanguage(langAnchor[0],done));
+            put(r,lPill,wrap,wrap,0);
+            return;
+        }
+        // Material You M3 Assist Chips
+        LinearLayout r=add(box,row());pad(r,14,10,14,4);
+        LinearLayout tChip=row();tChip.setGravity(CENTER);
+        GradientDrawable tcBg=shape(bg,14);tcBg.setStroke(Math.max(1,dp(1)),rule);
+        tChip.setBackground(tcBg);pad(tChip,10,6,8,6);
+        put(tChip,icon("layers",15,primary),16,16,0);gap(tChip,6);
+        String tName=L10n.topic(isEn,currentSubject().name);
+        TextView tv=text(tName,13,fg);tv.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));single(tv);
+        tv.setMaxWidth(dp(Math.max(110,shortSide()-230)));
+        addInline(tChip,tv);
+        if(done!=null){gap(tChip,2);put(tChip,icon("down",14,muted),14,14,0);hit(tChip,tName,()->pickSubject(done));}
+        put(r,tChip,wrap,wrap,0);
         spring(r);
         final LinearLayout[] langAnchor={null};
-        langAnchor[0]=selector(r,"globe",lang(),done==null?null:()->pickLanguage(langAnchor[0],done),false);
+        LinearLayout lChip=row();lChip.setGravity(CENTER);
+        lChip.setBackground(shape(tonalBg,14));pad(lChip,10,6,8,6);
+        put(lChip,icon("globe",15,tonalFg),16,16,0);gap(lChip,6);
+        TextView lv=text(lang(),13,tonalFg);lv.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));single(lv);
+        addInline(lChip,lv);
+        langAnchor[0]=lChip;
+        if(done!=null){gap(lChip,2);put(lChip,icon("down",14,tonalFg),14,14,0);hit(lChip,lang(),()->pickLanguage(langAnchor[0],done));}
+        put(r,lChip,wrap,wrap,0);
     }
     private boolean batteryUnrestricted(){
         PowerManager pm=getSystemService(PowerManager.class);
@@ -838,7 +924,11 @@ public final class MainActivity extends Look {
         startPage("settings",anim);
         head(tr("Настройки","Settings"),()->home(ANIM_BACK));
         LinearLayout g1=settingsGroup(tr("Интерфейс и запись","Appearance & recording"));
-        settingsToggleRow(g1,false,"moon",tr("Тёмная тема","Dark theme"),dark?tr("Включена","On"):tr("Выключена","Off"),dark,()->{
+        final LinearLayout[] styleRef={null};
+        styleRef[0]=settingsRow(g1,false,"palette",tr("Стиль интерфейса","Interface style"),
+                material?tr("Material You · динамические цвета","Material You · dynamic color"):tr("Nothing · точечная матрица","Nothing · dot-matrix"),
+                ()->pickStyle(styleRef[0]));
+        settingsToggleRow(g1,true,"moon",tr("Тёмная тема","Dark theme"),dark?tr("Включена","On"):tr("Выключена","Off"),dark,()->{
             prefs.edit().putBoolean("night",!dark).apply();Haptics.tick(this);settingsScreen(ANIM_FADE);
         });
         final LinearLayout[] appLangRef={null};
@@ -902,7 +992,8 @@ public final class MainActivity extends Look {
                 "Recognition runs 100% offline. Internet is only used when downloading language packs from HuggingFace."),13,muted));
         pad(hint,4,0,4,12);
         EditText search=field(root,tr("Поиск языка…","Search language…"),langPackQuery,false);
-        search.setBackground(shape(card,24));
+        GradientDrawable sBg=shape(card,24);if(!material)sBg.setStroke(Math.max(1,dp(0.8f)),rule);
+        search.setBackground(sBg);
         search.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
         gap(root,12);
         langPackList=add(root,col());
@@ -939,7 +1030,8 @@ public final class MainActivity extends Look {
             TextView lbl=add(langPackList,text(tr("Установлено","Installed"),13,muted));
             pad(lbl,6,4,6,8);
             LinearLayout box=add(langPackList,col());
-            box.setBackground(shape(card,22));pad(box,14,4,14,4);
+            GradientDrawable bBg=shape(card,24);if(!material)bBg.setStroke(Math.max(1,dp(0.8f)),rule);
+            box.setBackground(bBg);pad(box,14,4,14,4);
             boolean first=true;
             for(LangPacks.Pack p:installed){
                 if(!first)line(box);
@@ -987,7 +1079,8 @@ public final class MainActivity extends Look {
             TextView lbl=add(langPackList,text(tr("Доступны для скачивания","Available to download"),13,muted));
             pad(lbl,6,4,6,8);
             LinearLayout box=add(langPackList,col());
-            box.setBackground(shape(card,22));pad(box,14,4,14,4);
+            GradientDrawable bBg=shape(card,24);if(!material)bBg.setStroke(Math.max(1,dp(0.8f)),rule);
+            box.setBackground(bBg);pad(box,14,4,14,4);
             boolean first=true;
             for(LangPacks.Pack p:available){
                 if(!first)line(box);
@@ -1070,10 +1163,19 @@ public final class MainActivity extends Look {
         catch(ActivityNotFoundException e){internalActivityLaunch=false;toast(tr("На устройстве нет приложения для выбора файлов","No file picker app available"));}
     }
     private LinearLayout settingsGroup(String label){
-        TextView lbl=add(root,text(label,13,muted));
-        pad(lbl,6,4,6,8);
+        TextView lbl;
+        if(!material){
+            lbl=add(root,mono(label.toUpperCase(Locale.ROOT),11,muted));
+            lbl.setLetterSpacing(0.10f);
+        }else{
+            lbl=add(root,text(label,13,accentText));
+            lbl.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        }
+        pad(lbl,8,4,8,8);
         LinearLayout box=add(root,col());
-        box.setBackground(shape(card,22));
+        GradientDrawable gBg=shape(card,material?24:26);
+        if(!material)gBg.setStroke(Math.max(1,dp(0.8f)),rule);
+        box.setBackground(gBg);
         pad(box,14,4,14,4);
         return box;
     }
@@ -1087,35 +1189,79 @@ public final class MainActivity extends Look {
         if(divider)line(group);
         LinearLayout v=item(group,symbol,title,desc,act);
         gap(v,10);
-        put(v,togglePill(on),44,24,0);
+        put(v,togglePill(on),material?52:46,material?30:26,0);
         return v;
     }
     private void face(boolean isLive){
-        LinearLayout face=add(root,col());face.setBackground(shape(card,26));gap(face,5);
-        selectors(face,isLive?null:this::home);
-        timer=text("00:00:00",Math.min(58,shortSide()*.151f),fg);
-        timer.setGravity(CENTER);timer.setLetterSpacing(-.052f);timer.setFontFeatureSettings("tnum");timer.setTextScaleX(1);
-        timer.setAutoSizeTextTypeUniformWithConfiguration(26,Math.min(58,(int)(shortSide()*.151f)),1,android.util.TypedValue.COMPLEX_UNIT_DIP);
+        LinearLayout face=add(root,col());
+        GradientDrawable fBg=shape(card,28);
+        if(!material)fBg.setStroke(Math.max(1,dp(0.8f)),rule);
+        face.setBackground(fBg);
         boolean compact=height()<680;
-        put(face,timer,fill,compact?60:82,0);
-        meter=put(face,new Signal(false),fill,Math.min(compact?78:125,(int)((shortSide()-40)*.37)),0);
+        selectors(face,isLive?null:this::home);
+        if(!material){
+            // Authentic Nothing OS 3.0 Concept 1 hero: Ndot matrix clock + cassette reels + dot waveform
+            timer=null;
+            dotTimer=put(face,new DotClockView(),fill,compact?48:64,0);
+            dotTimer.setTimeText(isLive?Store.time(recorded):"00:00:00");
+            if(!isLive||!compact){
+                cassetteReels=put(face,new CassetteReelsView(),fill,compact?36:46,0);
+                cassetteReels.setSpinning(isLive&&!paused);
+            }else cassetteReels=null;
+            meter=put(face,new Signal(false),fill,Math.min(compact?66:92,(int)((shortSide()-40)*.29)),0);
+            gap(face,6);
+        }else{
+            dotTimer=null;cassetteReels=null;
+            timer=text(isLive?Store.time(recorded):"00:00:00",Math.min(54,shortSide()*.145f),fg);
+            timer.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));
+            timer.setGravity(CENTER);timer.setLetterSpacing(-.04f);timer.setFontFeatureSettings("tnum");timer.setTextScaleX(1);
+            timer.setAutoSizeTextTypeUniformWithConfiguration(26,Math.min(54,(int)(shortSide()*.145f)),1,android.util.TypedValue.COMPLEX_UNIT_DIP);
+            put(face,timer,fill,compact?58:78,0);
+            meter=put(face,new Signal(false),fill,Math.min(compact?78:122,(int)((shortSide()-40)*.36)),0);
+            gap(face,6);
+        }
         if(isLive)meter.showLive();
     }
     private void addInline(LinearLayout r,View v){put(r,v,wrap,wrap,0);}
     private void sideKey(LinearLayout parent,String icon,String title,Runnable run){
         LinearLayout r=put(parent,col(),0,wrap,1);r.setGravity(CENTER);
-        View v=put(r,icon(icon,22,fg),50,50,0);v.setBackground(shape(card,40));gap(r,7);
-        addInline(r,text(title,12,fg));hit(r,title,run);
+        View v=put(r,icon(icon,22,material?tonalFg:fg),54,48,0);
+        v.setBackground(shape(material?tonalBg:card,material?18:27));
+        gap(r,6);
+        TextView lbl=text(title,12,material?fg:muted);
+        if(material)lbl.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        addInline(r,lbl);hit(r,title,run);
+    }
+    private View circleAction(LinearLayout parent,String symbol,String desc,Runnable run){
+        View v=put(parent,icon(symbol,21,fg),52,52,0);
+        GradientDrawable cBg=shape(card,26);cBg.setStroke(Math.max(1,dp(0.8f)),rule);
+        v.setBackground(cBg);
+        return hit(v,desc,run);
     }
     private void controls(boolean recording){
-        gap(root,height()<680?6:15);
-        LinearLayout bar=put(root,row(),fill,height()<680?88:106,0);bar.setGravity(CENTER);
+        gap(root,height()<680?8:16);
+        if(!material){
+            // Authentic Nothing X / Concept 1 bottom dock: flanking circles + wide red pill (or white-ring stop)
+            LinearLayout bar=put(root,row(),fill,height()<680?72:84,0);bar.setGravity(CENTER);
+            if(recording)circleAction(bar,paused?"play":"pause",paused?tr("Продолжить","Resume"):tr("Пауза","Pause"),()->command(PAUSE));
+            else circleAction(bar,"import",tr("Импорт","Import"),this::importAudio);
+            gap(bar,recording?24:14);
+            int bw=recording?66:154, bh=recording?66:56;
+            put(bar,hit(recordButton(recording),recording?tr("Остановить и сохранить","Stop and save"):tr("Начать запись","Start recording"),()->{
+                if(recording)command(STOP);else begin();
+            }),bw,bh,0);
+            gap(bar,recording?24:14);
+            if(recording)circleAction(bar,"mark",tr("Метка","Mark"),()->command(MARK));
+            else circleAction(bar,"folder",tr("Архив","Archive"),()->{query=filter=subFilter="";selectMode=false;selectedIds.clear();archive(ANIM_FORWARD);});
+            return;
+        }
+        // Material You M3 bottom dock: Tonal icon buttons + Large M3 FAB
+        LinearLayout bar=put(root,row(),fill,height()<680?84:98,0);bar.setGravity(CENTER);
         if(recording)sideKey(bar,paused?"play":"pause",paused?tr("Продолжить","Resume"):tr("Пауза","Pause"),()->command(PAUSE));
         else sideKey(bar,"import",tr("Импорт","Import"),this::importAudio);
-        int size=height()<680?86:100;
         put(bar,hit(recordButton(recording),recording?tr("Остановить и сохранить","Stop and save"):tr("Начать запись","Start recording"),()->{
             if(recording)command(STOP);else begin();
-        }),size,size,0);
+        }),96,68,0);
         if(recording)sideKey(bar,"mark",tr("Метка","Mark"),()->command(MARK));
         else sideKey(bar,"folder",tr("Архив","Archive"),()->{query=filter=subFilter="";selectMode=false;selectedIds.clear();archive(ANIM_FORWARD);});
     }
@@ -1123,8 +1269,15 @@ public final class MainActivity extends Look {
     private void home(int anim){
         startPage("home",anim);index();fromArchive=false;selectMode=false;selectedIds.clear();
         LinearLayout h=head(null,null);
-        action(h,"gear",tr("Настройки","Settings"),()->settingsScreen(ANIM_FORWARD));
-        face(false);gap(root,16);
+        if(!material){
+            View g=put(h,icon("gear",21,fg),44,44,0);
+            GradientDrawable gBg=shape(card,22);gBg.setStroke(Math.max(1,dp(0.8f)),rule);
+            g.setBackground(gBg);
+            hit(g,tr("Настройки","Settings"),()->settingsScreen(ANIM_FORWARD));
+        }else{
+            action(h,"gear",tr("Настройки","Settings"),()->settingsScreen(ANIM_FORWARD));
+        }
+        face(false);gap(root,14);
         heading(root,tr("Последние записи","Recent recordings"));
         for(int i=0;i<Math.min(2,ids.size());i++)fileRow(root,ids.get(i),i>0,false);
         if(ids.isEmpty()){
@@ -1134,35 +1287,49 @@ public final class MainActivity extends Look {
         spring(root);controls(false);
     }
     private void fileRow(LinearLayout box,String id,boolean border,boolean inArchive){
-        if(border)line(box);
+        if(border)gap(box,8);
         JSONObject m=entries.get(id);
         boolean hasAudio=playableIds.contains(id);
         boolean hasText=PublicStore.hasText(this,id);
         String shownTitle=name(m);
         boolean swipeable=!(inArchive&&selectMode);
-        LinearLayout r=swipeable?row():put(box,row(),fill,65,0);
+        LinearLayout r=swipeable?row():put(box,row(),fill,68,0);
+        pad(r,14,0,14,0);
+        if(!swipeable){
+            GradientDrawable selBg=shape(card,material?20:24);
+            if(!material)selBg.setStroke(Math.max(1,dp(0.8f)),rule);
+            r.setBackground(selBg);
+        }
         if(inArchive&&selectMode){
             boolean checked=selectedIds.contains(id);
-            View check=put(r,icon(checked?"check":"plus",18,checked?bg:muted),38,38,0);
-            check.setBackground(shape(checked?accent:card,30));
-            if(!checked)check.setAlpha(0.35f);
+            View check=put(r,icon(checked?"check":"plus",18,checked?(material?onPrimary:bg):muted),38,38,0);
+            check.setBackground(shape(checked?(material?primary:accent):dim,30));
+            if(!checked)check.setAlpha(0.45f);
             gap(r,12);
         }else if(hasAudio){
-            View play=put(r,icon("play",18,fg),42,42,0);play.setBackground(shape(card,30));
+            View play=put(r,icon("play",16,material?tonalFg:fg),40,40,0);
+            play.setBackground(shape(material?tonalBg:dim,material?14:20));
             hit(play,tr("Слушать ","Play ")+shownTitle,()->{Haptics.tick(this);detail(id,true,ANIM_FORWARD);});gap(r,12);
         }else{
-            View doc=put(r,icon("text",18,muted),42,42,0);doc.setBackground(shape(card,30));
+            View doc=put(r,icon("text",17,muted),40,40,0);
+            doc.setBackground(shape(dim,material?14:20));
             gap(r,12);
         }
         LinearLayout middle=put(r,col(),0,wrap,1);
-        single(add(middle,text(shownTitle,15,fg)));gap(middle,4);
+        TextView titleTv=add(middle,text(shownTitle,15,fg));single(titleTv);
+        if(material)titleTv.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        gap(middle,3);
         String sub=subtitleLine(m,shownTitle);
         if(!hasAudio)sub+=m.optBoolean("audioDeleted",false)?tr(" · только текст"," · text only"):tr(" · аудио недоступно"," · audio unavailable");
         else if(!hasText)sub+=tr(" · без текста"," · no transcript");
         single(add(middle,text(sub,12,muted)));
-        gap(r,7);
-        if(hasAudio)addInline(r,mono(shortTime(PublicStore.durationMs(this,id,m)),12,fg));
+        gap(r,8);
+        if(hasAudio)addInline(r,mono(shortTime(PublicStore.durationMs(this,id,m)),12,muted));
         else addInline(r,mono(hasText?"TXT":"—",11,muted));
+        if(!material&&swipeable){
+            gap(r,4);
+            put(r,icon("next",14,muted),16,16,0);
+        }
         if(inArchive&&selectMode){
             hit(r,null,()->{
                 Haptics.tick(this);
@@ -1177,13 +1344,13 @@ public final class MainActivity extends Look {
                     selectMode=true;selectedIds.clear();selectedIds.add(id);archive();return true;
                 });
             }
-            SwipeRow sr=new SwipeRow(r,
+            SwipeRow sr=new SwipeRow(r,true,
                     ()->moveRecordSheet(id,()->{
                         if(page.equals("archive"))archive();
                         else if(page.equals("home"))home();
                     }),
                     ()->scheduleDeleteRecording(id,false));
-            put(box,sr,fill,65,0);
+            put(box,sr,fill,68,0);
         }
     }
     private void scheduleDeleteRecording(String id,boolean fromDetail){
@@ -1233,7 +1400,8 @@ public final class MainActivity extends Look {
             action(h,"import",tr("Импорт","Import"),this::importAudio);
         }
         EditText input=field(root,tr("Поиск по тексту и названию","Search transcripts and titles"),query,false);
-        input.setBackground(shape(card,24));input.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
+        GradientDrawable iBg=shape(card,24);if(!material)iBg.setStroke(Math.max(1,dp(0.8f)),rule);
+        input.setBackground(iBg);input.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
         gap(root,12);
         HashMap<String,Integer> counts=new HashMap<>();
         for(JSONObject m:entries.values()){
@@ -1296,8 +1464,8 @@ public final class MainActivity extends Look {
             });
             gap(bar,8);
             LinearLayout actBtn=put(bar,row(),0,40,1);actBtn.setGravity(CENTER);
-            actBtn.setBackground(shape(selectedIds.isEmpty()?card:fg,20));
-            addInline(actBtn,text(tr("Действия (","Actions (")+selectedIds.size()+")",13,selectedIds.isEmpty()?muted:bg));
+            actBtn.setBackground(shape(selectedIds.isEmpty()?card:(material?primary:fg),20));
+            addInline(actBtn,text(tr("Действия (","Actions (")+selectedIds.size()+")",13,selectedIds.isEmpty()?muted:(material?onPrimary:bg)));
             hit(actBtn,tr("Действия с выбранными","Bulk actions"),this::bulkActionsSheet);
         }
         gap(root,10);
@@ -1412,12 +1580,25 @@ public final class MainActivity extends Look {
     }
     private View folderChip(LinearLayout bar,String label,int count,boolean active,Runnable act){
         LinearLayout chip=row();chip.setGravity(CENTER);
-        chip.setBackground(shape(active?fg:card,22));
-        pad(chip,13,8,13,8);
-        TextView t=text(count>0?label+" · "+count:label,13,active?bg:fg);single(t);
-        addInline(chip,t);
+        if(material){
+            GradientDrawable bgD=shape(active?tonalBg:bg,12);
+            if(!active)bgD.setStroke(Math.max(1,dp(1)),rule);
+            chip.setBackground(bgD);
+            pad(chip,active?10:13,7,13,7);
+            if(active){put(chip,icon("check",14,tonalFg),15,15,0);gap(chip,5);}
+            TextView t=text(count>0?label+" · "+count:label,13,active?tonalFg:fg);
+            t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));single(t);
+            addInline(chip,t);
+        }else{
+            GradientDrawable bgD=shape(active?fg:card,22);
+            if(!active)bgD.setStroke(Math.max(1,dp(0.8f)),rule);
+            chip.setBackground(bgD);
+            pad(chip,13,8,13,8);
+            TextView t=text(count>0?label+" · "+count:label,13,active?bg:fg);single(t);
+            addInline(chip,t);
+        }
         hit(chip,label,act);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(wrap,dp(38));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(wrap,dp(36));
         lp.setMarginEnd(dp(8));
         bar.addView(chip,lp);
         return chip;
@@ -1451,7 +1632,7 @@ public final class MainActivity extends Look {
     private void running(int anim){
         startPage("run",anim);shown=RECORDING;lastPause=paused;
         LinearLayout h=head(null,null);
-        state=put(h,text(recordStatus,13,paused?muted:accentText),0,wrap,2);state.setGravity(END|CENTER_VERTICAL);
+        state=put(h,text(recordStatus,13,paused?muted:danger),0,wrap,2);state.setGravity(END|CENTER_VERTICAL);
         face(true);
         queueNote=add(root,text("",12,muted));
         pad(queueNote,4,8,4,0);
@@ -1460,11 +1641,21 @@ public final class MainActivity extends Look {
         if(q>0)queueNote.setText(tr("В очереди на расшифровку: ","Queued for transcription: ")+q);
         gap(root,12);
         LinearLayout trHead=put(root,row(),fill,44,0);
-        put(trHead,text(tr("Расшифровка","Transcript"),18,fg),0,wrap,1);
+        if(!material){
+            TextView tH=put(trHead,mono(tr("РАСШИФРОВКА","TRANSCRIPT"),11,muted),0,wrap,1);
+            tH.setLetterSpacing(0.11f);
+        }else{
+            TextView tH=put(trHead,text(tr("Расшифровка","Transcript"),17,fg),0,wrap,1);
+            tH.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        }
         LinearLayout camBtn=put(trHead,row(),wrap,38,0);
-        camBtn.setGravity(CENTER);camBtn.setBackground(shape(card,20));pad(camBtn,13,0,14,0);
-        put(camBtn,icon("camera",17,fg),18,18,0);gap(camBtn,6);
-        photoBtnLabel=text(photoCount>0?tr("Фото · ","Photo · ")+photoCount:tr("Фото","Photo"),13,fg);
+        camBtn.setGravity(CENTER);
+        GradientDrawable cBg=shape(material?tonalBg:card,20);
+        if(!material)cBg.setStroke(Math.max(1,dp(0.8f)),rule);
+        camBtn.setBackground(cBg);pad(camBtn,13,0,14,0);
+        put(camBtn,icon("camera",17,material?tonalFg:fg),18,18,0);gap(camBtn,6);
+        photoBtnLabel=text(photoCount>0?tr("Фото · ","Photo · ")+photoCount:tr("Фото","Photo"),13,material?tonalFg:fg);
+        if(material)photoBtnLabel.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         addInline(camBtn,photoBtnLabel);
         hit(camBtn,tr("Сделать фото с привязкой ко времени","Take timestamped photo"),this::openCamera);
         recPhotoScroll=new HorizontalScrollView(this);
@@ -2280,22 +2471,37 @@ public final class MainActivity extends Look {
         File wav=Store.file(this,id,".wav");
         JSONObject m=Store.metadata(this,id);
         boolean hasAudio=PublicStore.hasAudio(this,id,m);
-        LinearLayout h=head(tr("Запись","Recording"),this::backDetail);
-        action(h,"share",tr("Экспорт","Export"),this::exports);action(h,"more",tr("Ещё","More"),this::more);
+        LinearLayout h=head(material?tr("Запись","Recording"):tr("ЗАПИСЬ","RECORDING"),this::backDetail);
+        if(!material){
+            View sh=put(h,icon("share",18,fg),40,40,0);
+            GradientDrawable sBg=shape(card,20);sBg.setStroke(Math.max(1,dp(0.8f)),rule);sh.setBackground(sBg);
+            hit(sh,tr("Экспорт","Export"),this::exports);
+            gap(h,8);
+            View mr=put(h,icon("more",18,fg),40,40,0);
+            GradientDrawable mBg=shape(card,20);mBg.setStroke(Math.max(1,dp(0.8f)),rule);mr.setBackground(mBg);
+            hit(mr,tr("Ещё","More"),this::more);
+        }else{
+            action(h,"share",tr("Экспорт","Export"),this::exports);action(h,"more",tr("Ещё","More"),this::more);
+        }
         String shownTitle=name(m);
         TextView title=add(root,text(shownTitle,27,fg));title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
+        if(!material)title.setTypeface(Typeface.SERIF);
+        else title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         gap(root,7);
         String courseName=L10n.topic(isEn,Subjects.normalizeCourseName(m.optString("course","")));
         String subName=L10n.topic(isEn,m.optString("subtopic","").trim());
         String metaStr=courseName+(subName.isEmpty()?"":"  ·  "+subName)+"  ·  "+date(m)+"  ·  "+m.optString("language","ru").toUpperCase(Locale.ROOT);
-        TextView metaLine=add(root,text(metaStr,13,muted));
+        TextView metaLine=add(root,!material?mono(metaStr.toUpperCase(Locale.ROOT),11,muted):text(metaStr,13,muted));
+        if(!material)metaLine.setLetterSpacing(0.06f);
         hit(metaLine,tr("Сменить тему","Change topic"),()->moveRecordSheet(id));
         gap(root,18);
         if(hasAudio){
             FrameLayout playerCard=new FrameLayout(this);
-            playerCard.setBackground(shape(card,26));
+            GradientDrawable pBg=shape(card,28);
+            if(!material)pBg.setStroke(Math.max(1,dp(0.8f)),rule);
+            playerCard.setBackground(pBg);
             playerCard.setOutlineProvider(new ViewOutlineProvider(){
-                @Override public void getOutline(View v,Outline o){o.setRoundRect(0,0,v.getWidth(),v.getHeight(),dp(26));}
+                @Override public void getOutline(View v,Outline o){o.setRoundRect(0,0,v.getWidth(),v.getHeight(),dp(28));}
             });
             playerCard.setClipToOutline(true);
             add(root,playerCard);
@@ -2330,7 +2536,7 @@ public final class MainActivity extends Look {
             LinearLayout bar=add(box,row());bar.setGravity(CENTER);
             skip(bar,-10);gap(bar,24);
             playControl=put(bar,row(),56,56,0);
-            playControl.setBackground(shape(fg,30));playControl.setGravity(CENTER);
+            playControl.setBackground(shape(material?primary:fg,30));playControl.setGravity(CENTER);
             hit(playControl,tr("Воспроизвести","Play"),this::toggle);playIcon();gap(bar,24);skip(bar,10);
 
             seekBadgeLeft=mono("",13,Color.WHITE);
@@ -2444,7 +2650,9 @@ public final class MainActivity extends Look {
         }else editToggleBox=null;
         speed=savedSpeed();
         if(hasAudio){
-            TextView rate=put(heading,mono(speedLabel(speed),14,fg),54,46,0);rate.setGravity(CENTER);
+            TextView rate=put(heading,mono(speedLabel(speed),12,material?tonalFg:bg),48,30,0);rate.setGravity(CENTER);
+            rate.setBackground(shape(material?tonalBg:fg,15));
+            rate.setTypeface(Typeface.create(Typeface.MONOSPACE,Typeface.BOLD));
             hit(rate,tr("Скорость воспроизведения","Playback speed"),()->{
                 float next=speed==1f?1.25f:speed==1.25f?1.5f:speed==1.5f?2f:1f;
                 speed=next;
@@ -2680,7 +2888,8 @@ public final class MainActivity extends Look {
         TextView time=mono(shortTime(ph.atMs),11,accentText);
         addInline(r,time);gap(r,12);
         LinearLayout box=put(r,row(),0,wrap,1);
-        box.setBackground(shape(card,16));pad(box,8,8,10,8);
+        GradientDrawable phBg=shape(card,16);if(!material)phBg.setStroke(Math.max(1,dp(0.8f)),rule);
+        box.setBackground(phBg);pad(box,8,8,10,8);
         FrameLayout thumbWrap=new FrameLayout(this);
         thumbWrap.setBackgroundColor(bg);
         thumbWrap.setOutlineProvider(new ViewOutlineProvider(){
@@ -2783,7 +2992,7 @@ public final class MainActivity extends Look {
     private void playIcon(){
         if(playControl==null)return;
         boolean on=prepared&&player.isPlaying();playControl.removeAllViews();
-        put(playControl,icon(on?"pause":"play",25,bg),36,36,0);
+        put(playControl,icon(on?"pause":"play",25,material?onPrimary:bg),36,36,0);
         playControl.setContentDescription(on?tr("Пауза","Pause"):tr("Воспроизвести","Play"));
     }
     private void previewDrag(double fraction){

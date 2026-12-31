@@ -9,7 +9,7 @@
 [![Android](https://img.shields.io/badge/Android-8.0%2B-202022?style=flat-square)](https://github.com/alwxkot/umarell/releases/latest)
 [![Оффлайн ASR](https://img.shields.io/badge/ASR-100%25%20%D0%9E%D1%84%D1%84%D0%BB%D0%B0%D0%B9%D0%BD%20%C2%B7%2075%20%D1%8F%D0%B7%D1%8B%D0%BA%D0%BE%D0%B2-202022?style=flat-square)](#языковые-пакеты)
 
-[English](README.md) · **Русский** · [Скачать APK](https://github.com/alwxkot/umarell/releases/latest) · [История изменений](CHANGELOG.md)
+[English](README.md) · **Русский** · [Руководство](GUIDE.ru.md) · [Скачать APK](https://github.com/alwxkot/umarell/releases/latest) · [История изменений](CHANGELOG.md)
 
 </div>
 
@@ -24,15 +24,17 @@
 ## Скриншоты
 
 <p align="center">
-  <img src="docs/screenshots/home.jpg" width="24%" alt="Главный экран" />
-  <img src="docs/screenshots/recording.jpg" width="24%" alt="Запись с фото и меткой" />
-  <img src="docs/screenshots/player.jpg" width="24%" alt="Плеер с перемоткой ±5 с" />
-  <img src="docs/screenshots/languages.jpg" width="24%" alt="Языковые пакеты" />
+  <img src="docs/screenshots/home.jpg" width="24%" alt="Главный экран — Material You" />
+  <img src="docs/screenshots/home_nothing.jpg" width="24%" alt="Главный экран — стиль Nothing" />
+  <img src="docs/screenshots/recording.jpg" width="24%" alt="Запись — стиль Nothing" />
+  <img src="docs/screenshots/player.jpg" width="24%" alt="Плеер — Material You" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/swipe.jpg" width="24%" alt="Свайпы по карточкам" />
-  <img src="docs/screenshots/transcript.jpg" width="24%" alt="Фото в ленте расшифровки и копирование фразы" />
+  <img src="docs/screenshots/player_nothing.jpg" width="24%" alt="Плеер — стиль Nothing" />
+  <img src="docs/screenshots/settings.jpg" width="24%" alt="Настройки — выбор стиля и тумблеры M3" />
+  <img src="docs/screenshots/languages.jpg" width="24%" alt="Языковые пакеты" />
+  <img src="docs/screenshots/transcript.jpg" width="24%" alt="Фото в расшифровке и копирование фраз" />
 </p>
 
 ---
@@ -55,7 +57,7 @@
 - **Открытая папка `Download/Umarell/<Тема>/` и формат `M4A`** — без дублирования памяти (~15–30 МБ за 1,5 ч в `M4A`, опция `WAV` без потерь в Настройках).
 - **Импорт аудио и видео через «Поделиться → Umarell»** — поддержка `WAV / M4A / MP3 / OGG` и видео `MP4 / MKV / WEBM` (звук извлекается автоматически).
 - **Автоимпорт записей звонков** — подключение папки системного диктофона звонков с разбивкой по именам контактов в теме **«Звонки»**.
-- **Интерфейс RU / EN и тёмная/светлая темы** — мгновенное переключение **Системный / Русский / English**, тёмная (`Eigengrau`) и светлая темы, с планами добавления новых визуальных стилей.
+- **Два каноничных стиля интерфейса (`Material You` и `Nothing`)** — мгновенное переключение в **Настройках → Стиль интерфейса** между **Material You** (динамические цвета обоев Android 12+, плавная капсульная волна, чипы и тумблеры M3 — по умолчанию) и **Nothing** (OLED-контраст, матричные 5×7 LED-часы, вращающиеся катушки кассеты, точечная волна и точечные стрелки), плюс тёмная/светлая темы и язык интерфейса **Системный / Русский / English**.
 
 ---
 
@@ -76,9 +78,10 @@
 
 ## Установка на Android
 
-1. Скачайте последний подписанный APK в разделе [**Releases**](https://github.com/alwxkot/umarell/releases/latest) (`Umarell-0.8.1.apk`, Android 8.0+, `arm64-v8a` / `armeabi-v7a`).
+1. Скачайте последний подписанный APK в разделе [**Releases**](https://github.com/alwxkot/umarell/releases/latest) (`Umarell-0.9.0.apk`, Android 8.0+, `arm64-v8a` / `armeabi-v7a`).
 2. Установите APK на телефон (новые версии ставятся поверх старых с сохранением записей, тем и настроек).
 3. При первой записи разрешите доступ к **микрофону** и **уведомлениям** (**камера** запросится только при открытии мини-камеры).
+4. Подробное описание всех функций и стилей — в [Руководстве пользователя (GUIDE.ru.md)](GUIDE.ru.md).
 
 ### Важно: настройка работы в фоне и батареи
 

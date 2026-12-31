@@ -2,6 +2,13 @@
 
 All notable changes to **Umarell** are documented in this file.
 
+## [0.9.0] — 2026-12-31
+### Added
+- **Dual canonical UI style engine** switchable globally in **Settings → Interface style** (no restart required):
+  - **Material You (default):** real Android 12+ Monet wallpaper Dynamic Color (`android.R.color.system_*`) with clean M3 fallback on Android 8–11, typographic `Umarell` header, M3 Assist & Filter Chips, smooth Google Pixel Recorder vertical capsule-bar waveform, M3 checkmark switches, tonal squircle buttons, and large red Record/Stop FAB.
+  - **Nothing:** authentic Nothing OS 3.0 / Nothing X OLED aesthetic (`#000000` / `#F2F2F0`) with red-tail dot-matrix `umarell` logo, 5×7 LED `DotClockView`, rotating dual `CassetteReelsView`, dot-matrix waveform, centered micro-pills, stadium-pill bordered recording cards, 5-dot chevrons, circular header actions, editorial serif recording titles, monochrome capsule toggles, and Nothing X bottom dock.
+- **Maintainable plain-text user guides:** replaced the legacy image-heavy PDF/HTML guide with lightweight Markdown guides ([GUIDE.md](GUIDE.md) and [GUIDE.ru.md](GUIDE.ru.md)).
+
 ## [0.8.1] — 2026-12-31
 ### Changed
 - **Universal wording:** removed device-specific brand/folder mentions from the app UI, documentation, and issue templates so call import and background battery hints apply cleanly to all Android phones.

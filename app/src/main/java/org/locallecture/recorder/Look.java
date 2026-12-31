@@ -21,11 +21,18 @@ import java.util.*;
 
 abstract class Look extends Activity {
     static final int ANIM_NONE=0, ANIM_FORWARD=1, ANIM_BACK=-1, ANIM_FADE=2;
+    static final String PREF_STYLE="ui_style", STYLE_MATERIAL="material", STYLE_NOTHING="nothing";
     static final PathInterpolator EASE=new PathInterpolator(0.2f,0f,0f,1f);
-    int bg,card,sheet,dim,fg,muted,rule,accent,accentText;
-    boolean dark,isEn;
+    int bg,card,sheet,dim,fg,muted,rule,accent,accentText,primary,onPrimary,tonalBg,tonalFg,danger;
+    boolean dark,isEn,material;
     SharedPreferences prefs;
     String tr(String ru,String en){return isEn?en:ru;}
+    String styleMode(){
+        if(prefs==null)return STYLE_MATERIAL;
+        String s=prefs.getString(PREF_STYLE,STYLE_MATERIAL);
+        return STYLE_NOTHING.equals(s)?STYLE_NOTHING:STYLE_MATERIAL;
+    }
+    String styleLabel(){return STYLE_NOTHING.equals(styleMode())?"Nothing":"Material You";}
     FrameLayout stage,screenHost,overlayHost;
     LinearLayout root;
     ScrollView scroll;
@@ -41,13 +48,74 @@ abstract class Look extends Activity {
     final int wrap=WRAP_CONTENT,fill=MATCH_PARENT;
     int dp(float d){return Math.round(getResources().getDisplayMetrics().density*d);}
     int color(String c){return Color.parseColor("#"+c);}
+    int sysColor(int resId,int fallback){
+        try{return getColor(resId);}catch(Exception e){return fallback;}
+    }
     void palette(){
         dark=prefs.getBoolean("night",true);
         isEn=L10n.isEn(prefs);
-        bg=color(dark?"111113":"EEEDEB"); card=color(dark?"202022":"FFFFFF");
-        sheet=color(dark?"252527":"FCFCFC"); dim=color(dark?"333336":"DFDEDC");
-        fg=color(dark?"F6F5F2":"111113");muted=color(dark?"ABABAF":"616164");
-        rule=color(dark?"303033":"D5D4D2");accent=color("FF3927");accentText=color(dark?"FF5B4A":"BC2717");
+        material=STYLE_MATERIAL.equals(styleMode());
+        if(material){
+            if(Build.VERSION.SDK_INT>=31){
+                if(dark){
+                    bg=sysColor(android.R.color.system_neutral1_900,color("111318"));
+                    card=sysColor(android.R.color.system_neutral1_800,color("1D2026"));
+                    sheet=sysColor(android.R.color.system_neutral1_800,color("22252C"));
+                    dim=sysColor(android.R.color.system_neutral2_700,color("2D313A"));
+                    fg=sysColor(android.R.color.system_neutral1_100,color("E2E2E9"));
+                    muted=sysColor(android.R.color.system_neutral2_200,color("C4C6D0"));
+                    rule=sysColor(android.R.color.system_neutral2_700,color("43474E"));
+                    primary=sysColor(android.R.color.system_accent1_200,color("AAC7FF"));
+                    onPrimary=sysColor(android.R.color.system_accent1_800,color("0A305F"));
+                    tonalBg=sysColor(android.R.color.system_accent2_700,color("3E4759"));
+                    tonalFg=sysColor(android.R.color.system_accent2_100,color("DAE2F9"));
+                    danger=color("E5484D");
+                }else{
+                    bg=sysColor(android.R.color.system_neutral1_10,color("F9F9FF"));
+                    card=sysColor(android.R.color.system_neutral1_50,color("EDF0F9"));
+                    sheet=sysColor(android.R.color.system_neutral1_10,color("F4F6FD"));
+                    dim=sysColor(android.R.color.system_neutral2_100,color("E0E2EC"));
+                    fg=sysColor(android.R.color.system_neutral1_900,color("191C20"));
+                    muted=sysColor(android.R.color.system_neutral2_700,color("44474E"));
+                    rule=sysColor(android.R.color.system_neutral2_200,color("C4C6D0"));
+                    primary=sysColor(android.R.color.system_accent1_600,color("2B5BB5"));
+                    onPrimary=Color.WHITE;
+                    tonalBg=sysColor(android.R.color.system_accent2_100,color("D8E2FF"));
+                    tonalFg=sysColor(android.R.color.system_accent2_900,color("131C2B"));
+                    danger=color("D93025");
+                }
+            }else{
+                if(dark){
+                    bg=color("111318");card=color("1D2026");sheet=color("22252C");dim=color("2D313A");
+                    fg=color("E2E2E9");muted=color("B8BDC9");rule=color("3C4049");
+                    primary=color("AAC7FF");onPrimary=color("0A305F");
+                    tonalBg=color("2E3B52");tonalFg=color("D8E2FF");danger=color("E5484D");
+                }else{
+                    bg=color("F9F9FF");card=color("EDF0F9");sheet=color("F4F6FD");dim=color("E0E2EC");
+                    fg=color("191C20");muted=color("44474E");rule=color("C4C6D0");
+                    primary=color("2B5BB5");onPrimary=Color.WHITE;
+                    tonalBg=color("D8E2FF");tonalFg=color("131C2B");danger=color("D93025");
+                }
+            }
+            accent=primary;
+            accentText=primary;
+        }else{
+            // Authentic Nothing OS 3.0 / Nothing X palette (Concept 1)
+            bg=color(dark?"000000":"F2F2F0");
+            card=color(dark?"161618":"FFFFFF");
+            sheet=color(dark?"18181B":"FFFFFF");
+            dim=color(dark?"26262A":"E3E3DF");
+            fg=color(dark?"FFFFFF":"0C0C0E");
+            muted=color(dark?"8E8E95":"636369");
+            rule=color(dark?"26262B":"E2E2DE");
+            accent=color("D71921");
+            accentText=color(dark?"FF4A42":"C4161D");
+            danger=color("D71921");
+            primary=fg;
+            onPrimary=bg;
+            tonalBg=card;
+            tonalFg=fg;
+        }
         Window w=getWindow();
         w.setStatusBarColor(bg);w.setNavigationBarColor(bg);
         if(stage!=null)stage.setBackgroundColor(bg);
@@ -200,6 +268,8 @@ abstract class Look extends Activity {
             case "trash":return "M3 6H21M9 6V3H15V6M5 6L6 21H18L19 6M10 10V17M14 10V17";
             case "vibrate":return "M8 5h8a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 16 19H8a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 8 5ZM3 9v6M21 9v6";
             case "volume":return "M11 5L6 9H3v6h3l5 4ZM15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12";
+            case "mic":return "M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3ZM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8";
+            case "palette":return "M12 3a9 9 0 0 0 0 18h1.5a2 2 0 0 0 1.4-3.4a1.8 1.8 0 0 1 1.3-3.1H17a4 4 0 0 0 4-4A8.5 8.5 0 0 0 12 3ZM7.5 10.5h.01M10.5 7.5h.01M14.5 7.5h.01M17 10.5h.01";
             default:return "";
         }
     }
@@ -226,7 +296,7 @@ abstract class Look extends Activity {
         return outline;
     }
     View icon(String k,int size,int ink){
-        if(k.equals("next")||k.equals("down")){
+        if(!material&&(k.equals("next")||k.equals("down"))){
             final boolean down=k.equals("down");
             Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(ink);p.setStyle(Paint.Style.FILL);
             return new View(this){
@@ -242,7 +312,7 @@ abstract class Look extends Activity {
             };
         }
         Path path=k.equals("gear")?gear():PathParser.createPathFromPathData(path(k));
-        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(ink);p.setStrokeWidth(k.equals("more")||k.equals("more_vert")?3:1.75f);
+        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(ink);p.setStrokeWidth(k.equals("more")||k.equals("more_vert")?3:1.85f);
         p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
         p.setStyle(k.equals("play")||k.equals("pause")?Paint.Style.FILL:Paint.Style.STROKE);
         return new View(this){
@@ -254,12 +324,47 @@ abstract class Look extends Activity {
         };
     }
     View togglePill(boolean on){
+        final boolean isMat=material;
         return new View(this){
             final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
             final RectF r=new RectF();
             protected void onDraw(Canvas c){
                 float w=getWidth(), h=getHeight();
                 float rad=h*0.5f;
+                if(isMat){
+                    // Canonical Material 3 Switch (primary track + large thumb with check when ON)
+                    if(on){
+                        p.setStyle(Paint.Style.FILL);
+                        p.setColor(primary);
+                        r.set(0,0,w,h);
+                        c.drawRoundRect(r,rad,rad,p);
+                        float cx=w-rad, tr=rad-dp(2.6f);
+                        p.setColor(onPrimary);
+                        c.drawCircle(cx,rad,tr,p);
+                        p.setStyle(Paint.Style.STROKE);
+                        p.setStrokeWidth(dp(1.8f));
+                        p.setStrokeCap(Paint.Cap.ROUND);
+                        p.setStrokeJoin(Paint.Join.ROUND);
+                        p.setColor(primary);
+                        c.drawLine(cx-dp(4.2f),rad+dp(0.3f),cx-dp(1.2f),rad+dp(3.2f),p);
+                        c.drawLine(cx-dp(1.2f),rad+dp(3.2f),cx+dp(4.3f),rad-dp(2.8f),p);
+                    }else{
+                        p.setStyle(Paint.Style.FILL);
+                        p.setColor(dim);
+                        r.set(0,0,w,h);
+                        c.drawRoundRect(r,rad,rad,p);
+                        p.setStyle(Paint.Style.STROKE);
+                        p.setStrokeWidth(dp(1.7f));
+                        p.setColor(muted);
+                        r.set(dp(0.9f),dp(0.9f),w-dp(0.9f),h-dp(0.9f));
+                        c.drawRoundRect(r,rad,rad,p);
+                        p.setStyle(Paint.Style.FILL);
+                        p.setColor(muted);
+                        c.drawCircle(rad,rad,rad-dp(5.8f),p);
+                    }
+                    return;
+                }
+                // Nothing X monochrome inverted capsule toggle
                 if(on){
                     p.setStyle(Paint.Style.FILL);
                     p.setColor(fg);
@@ -299,6 +404,14 @@ abstract class Look extends Activity {
         {4,4,4,4,4,4,4,3}
     };
     View logo(){
+        if(material){
+            TextView tv=text("Umarell",23,fg);
+            tv.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            tv.setLetterSpacing(-0.025f);
+            tv.setClickable(true);
+            tv.setOnClickListener(view->onLogoTap(view));
+            return tv;
+        }
         View v=new View(this){
             final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
             protected void onDraw(Canvas c){
@@ -389,7 +502,7 @@ abstract class Look extends Activity {
         }
         shatteredLogo=logoView;
         logoView.setAlpha(0f);
-        final int baseColor=fg, redColor=accent;
+        final int baseColor=fg, redColor=material?danger:accent;
         final float gravity=1420f*density;
         final long startNs=System.nanoTime();
         View fx=new View(this){
@@ -475,17 +588,209 @@ abstract class Look extends Activity {
         shatterOverlay=fx;
         overlayHost.addView(fx,new FrameLayout.LayoutParams(fill,fill));
     }
+    // Crisp 5x7 LED dot-matrix clock for authentic Nothing OS 3.0 Ndot display (Concept 1).
+    private static final int[][] DOT_DIGITS={
+        {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}, // 0
+        {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E}, // 1
+        {0x0E,0x11,0x01,0x06,0x08,0x10,0x1F}, // 2
+        {0x0E,0x11,0x01,0x06,0x01,0x11,0x0E}, // 3
+        {0x02,0x06,0x0A,0x12,0x1F,0x02,0x02}, // 4
+        {0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E}, // 5
+        {0x06,0x08,0x10,0x1E,0x11,0x11,0x0E}, // 6
+        {0x1F,0x01,0x02,0x04,0x08,0x08,0x08}, // 7
+        {0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}, // 8
+        {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C}  // 9
+    };
+    final class DotClockView extends View {
+        private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private String value="00:00:00";
+        DotClockView(){super(Look.this);}
+        void setTimeText(String s){
+            if(s==null||s.equals(value))return;
+            value=s;
+            setContentDescription(s);
+            invalidate();
+        }
+        @Override protected void onDraw(Canvas c){
+            int n=value.length();
+            if(n==0)return;
+            float totalUnits=0;
+            for(int i=0;i<n;i++)totalUnits+=(value.charAt(i)==':'?2.2f:5f)+(i+1<n?1.2f:0f);
+            float u=Math.min((getWidth()-dp(28))/Math.max(1f,totalUnits),(getHeight()-dp(8))/7f);
+            float startX=(getWidth()-totalUnits*u)*0.5f;
+            float startY=(getHeight()-7f*u)*0.5f;
+            float r=u*0.40f;
+            p.setColor(fg);
+            float curX=startX;
+            for(int i=0;i<n;i++){
+                char ch=value.charAt(i);
+                if(ch==':'){
+                    float cx=curX+1.1f*u;
+                    c.drawCircle(cx,startY+2.0f*u,r,p);
+                    c.drawCircle(cx,startY+5.0f*u,r,p);
+                    curX+=2.2f*u;
+                }else if(ch>='0'&&ch<='9'){
+                    int[] rows=DOT_DIGITS[ch-'0'];
+                    for(int y=0;y<7;y++){
+                        int bits=rows[y];
+                        for(int x=0;x<5;x++){
+                            if((bits&(1<<(4-x)))!=0){
+                                c.drawCircle(curX+(x+0.5f)*u,startY+(y+0.5f)*u,r,p);
+                            }
+                        }
+                    }
+                    curX+=5f*u;
+                }else{
+                    curX+=3f*u;
+                }
+                curX+=1.2f*u;
+            }
+        }
+    }
+    // Minimalist retro dual cassette reels for Nothing Concept 1 hero card.
+    final class CassetteReelsView extends View {
+        private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float angle;
+        private boolean spinning;
+        private long lastNs;
+        private final Runnable spinTick=new Runnable(){
+            @Override public void run(){
+                if(!spinning)return;
+                long now=System.nanoTime();
+                float dt=lastNs>0?Math.min(0.05f,(now-lastNs)/1e9f):0.016f;
+                lastNs=now;
+                angle=(angle+56f*dt)%360f;
+                invalidate();
+                postOnAnimation(this);
+            }
+        };
+        CassetteReelsView(){super(Look.this);}
+        void setSpinning(boolean active){
+            if(spinning==active)return;
+            spinning=active;
+            removeCallbacks(spinTick);
+            if(active){lastNs=System.nanoTime();postOnAnimation(spinTick);}
+        }
+        @Override protected void onDetachedFromWindow(){
+            spinning=false;removeCallbacks(spinTick);super.onDetachedFromWindow();
+        }
+        private void drawReel(Canvas c,float cx,float cy,float rad){
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(1.6f));
+            p.setColor(fg);
+            c.drawCircle(cx,cy,rad,p);
+            p.setStrokeWidth(dp(1.2f));
+            p.setColor(muted);
+            c.drawCircle(cx,cy,rad*0.44f,p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(fg);
+            for(int i=0;i<6;i++){
+                double a=Math.toRadians(angle+i*60f);
+                float ix=cx+(float)Math.cos(a)*(rad*0.52f);
+                float iy=cy+(float)Math.sin(a)*(rad*0.52f);
+                float ox=cx+(float)Math.cos(a)*(rad*0.86f);
+                float oy=cy+(float)Math.sin(a)*(rad*0.86f);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(dp(1.7f));
+                p.setStrokeCap(Paint.Cap.ROUND);
+                c.drawLine(ix,iy,ox,oy,p);
+            }
+        }
+        @Override protected void onDraw(Canvas c){
+            float w=getWidth(), h=getHeight();
+            if(w<=0||h<=0)return;
+            float cy=h*0.5f;
+            float rad=Math.min(h*0.40f,dp(19));
+            float gapX=Math.min(w*0.24f,dp(56));
+            drawReel(c,w*0.5f-gapX,cy,rad);
+            drawReel(c,w*0.5f+gapX,cy,rad);
+            // Tiny mechanical tape ticks in the center between the two reels
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(1.2f));
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setColor(muted);
+            float[] heights={0.28f,0.52f,0.36f,0.72f,0.40f,0.56f,0.28f};
+            float span=gapX*0.86f;
+            for(int i=0;i<heights.length;i++){
+                float tx=w*0.5f-span*0.5f+(span*i)/(heights.length-1);
+                float hh=rad*0.62f*heights[i];
+                c.drawLine(tx,cy-hh,tx,cy+hh,p);
+            }
+        }
+    }
     View recordButton(boolean stop){
+        if(material){
+            // Canonical Google Material 3 Record / Stop FAB pill
+            return new View(this){
+                final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+                final RectF r=new RectF();
+                final Path micPath=PathParser.createPathFromPathData(path("mic"));
+                protected void onDraw(Canvas c){
+                    float w=getWidth(), h=getHeight();
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(danger);
+                    float rad=stop?dp(22):h*0.5f;
+                    r.set(dp(4),dp(4),w-dp(4),h-dp(4));
+                    c.drawRoundRect(r,rad,rad,p);
+                    if(stop){
+                        float s=dp(11);
+                        p.setColor(Color.WHITE);
+                        r.set(w*0.5f-s,h*0.5f-s,w*0.5f+s,h*0.5f+s);
+                        c.drawRoundRect(r,dp(4),dp(4),p);
+                    }else{
+                        c.save();
+                        float sz=dp(26);
+                        c.translate((w-sz)*0.5f,(h-sz)*0.5f);
+                        c.scale(sz/24f,sz/24f);
+                        p.setStyle(Paint.Style.STROKE);
+                        p.setStrokeWidth(2.0f);
+                        p.setStrokeCap(Paint.Cap.ROUND);
+                        p.setStrokeJoin(Paint.Join.ROUND);
+                        p.setColor(Color.WHITE);
+                        c.drawPath(micPath,p);
+                        c.restore();
+                    }
+                }
+            };
+        }
+        // Authentic Nothing OS 3.0 / Nothing X Record Stadium Pill & Tactile Ring Stop (Concept 1)
         return new View(this){
             final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+            final RectF r=new RectF();
+            final Path micPath=PathParser.createPathFromPathData(path("mic"));
             protected void onDraw(Canvas c){
-                float r=Math.min(getWidth(),getHeight())*.5f;
-                c.translate(getWidth()/2f,getHeight()/2f);
-                p.setStrokeWidth(r*.027f);p.setColor(color(dark?"707074":"838383"));
-                for(int i=0;i<60;i++){c.drawLine(0,-r*.98f,0,-r*(i%5==0?.85f:.913f),p);c.rotate(6);}
-                p.setColor(accent);
-                if(stop)c.drawRoundRect(-r*.422f,-r*.422f,r*.422f,r*.422f,r*.18f,r*.18f,p);
-                else c.drawCircle(0,0,r*.72f,p);
+                float w=getWidth(), h=getHeight();
+                if(stop){
+                    float rad=Math.min(w,h)*0.5f-dp(2.5f);
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(card);
+                    c.drawCircle(w*0.5f,h*0.5f,rad,p);
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(dp(2.4f));
+                    p.setColor(fg);
+                    c.drawCircle(w*0.5f,h*0.5f,rad,p);
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(accent);
+                    float s=dp(10.5f);
+                    r.set(w*0.5f-s,h*0.5f-s,w*0.5f+s,h*0.5f+s);
+                    c.drawRoundRect(r,dp(4.5f),dp(4.5f),p);
+                }else{
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(accent);
+                    r.set(0,0,w,h);
+                    c.drawRoundRect(r,h*0.5f,h*0.5f,p);
+                    c.save();
+                    float sz=dp(24);
+                    c.translate((w-sz)*0.5f,(h-sz)*0.5f);
+                    c.scale(sz/24f,sz/24f);
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(1.9f);
+                    p.setStrokeCap(Paint.Cap.ROUND);
+                    p.setStrokeJoin(Paint.Join.ROUND);
+                    p.setColor(Color.WHITE);
+                    c.drawPath(micPath,p);
+                    c.restore();
+                }
             }
         };
     }
@@ -611,11 +916,38 @@ abstract class Look extends Activity {
         protected void onDraw(Canvas c){
             float w=getWidth()/330f,h=getHeight()/(player?70f:123f),middle=player?34:49;
             float cursor=player?5+320f*progress:columnX(LiveWaveform.NOW);
+            if(material){
+                // Google Pixel Recorder canonical smooth capsule-bar waveform
+                float barW=Math.max(dp(2f),2.35f*w);
+                float maxScale=player?3.8f:4.3f;
+                RectF barRect=new RectF();
+                pen.setStyle(Paint.Style.FILL);
+                for(int i=0;i<levels.length;i++){
+                    float x=columnX(i);int v=Math.min(player?7:10,levels[i]);
+                    float halfH=Math.max(dp(2f),(v+0.4f)*maxScale*h);
+                    boolean active=player?(x<=cursor):(x<=cursor&&v>0);
+                    pen.setColor(active?primary:rule);
+                    barRect.set(x*w-barW*0.5f,middle*h-halfH,x*w+barW*0.5f,middle*h+halfH);
+                    c.drawRoundRect(barRect,barW*0.5f,barW*0.5f,pen);
+                    if(!player&&(i-LiveWaveform.NOW)%5==0){
+                        pen.setColor(rule);
+                        float tickH=(i-LiveWaveform.NOW)%10==0?dp(6):dp(3.5f);
+                        c.drawRect(x*w-dp(0.6f),104*h,x*w+dp(0.6f),104*h+tickH,pen);
+                    }
+                }
+                int lineCol=player?primary:danger;
+                pen.setColor(lineCol);
+                pen.setStrokeWidth(dp(2f));
+                c.drawLine(cursor*w,6*h,cursor*w,(player?64:108)*h,pen);
+                c.drawCircle(cursor*w,6*h,dp(4f),pen);
+                return;
+            }
+            // Authentic Nothing OS dot-matrix circular LED columns
             for(int i=0;i<levels.length;i++){
                 float x=columnX(i);int v=Math.min(player?7:10,levels[i]);
                 pen.setColor(player&&x>cursor?muted:v==0?muted:fg);
                 for(int j=-v;j<=v;j++)c.drawCircle(x*w,(middle+j*4.25f)*h,Math.min(w,h)*1.5f,pen);
-                if(!player){pen.setColor(color("757578"));pen.setStrokeWidth(w);
+                if(!player){pen.setColor(color(dark?"525258":"A5A5A8"));pen.setStrokeWidth(w);
                     c.drawLine(x*w,103*h,x*w,((i-LiveWaveform.NOW)%10==0?113:(i-LiveWaveform.NOW)%5==0?110:106.5f)*h,pen);}
             }
             pen.setColor(accent);pen.setStrokeWidth(2*w);
@@ -647,10 +979,11 @@ abstract class Look extends Activity {
         msgView.setMaxLines(2);msgView.setEllipsize(TextUtils.TruncateAt.END);
         if(actionLabel!=null&&!actionLabel.isEmpty()&&onAction!=null){
             gap(content,10);
-            TextView btn=text(actionLabel,14,0xFFFF5B4A);
+            int actCol=material?(dark?primary:color("A8C7FA")):0xFFFF5B4A;
+            TextView btn=text(actionLabel,14,actCol);
             btn.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             pad(btn,10,6,10,6);
-            btn.setBackground(shape(0x1FFF5B4A,12));
+            btn.setBackground(shape((actCol&0x00FFFFFF)|0x22000000,12));
             put(content,btn,wrap,wrap,0);
             hit(btn,actionLabel,()->{
                 Haptics.click(this);
@@ -714,16 +1047,20 @@ abstract class Look extends Activity {
         private VelocityTracker vt;
         private android.animation.ValueAnimator snapAnim;
         SwipeRow(View foreground,Runnable onTopic,Runnable onDelete){
+            this(foreground,false,onTopic,onDelete);
+        }
+        SwipeRow(View foreground,boolean pillCard,Runnable onTopic,Runnable onDelete){
             super(Look.this);
             this.fgView=foreground;
             this.actionW=dp(84);
             this.slop=ViewConfiguration.get(Look.this).getScaledTouchSlop();
             setClipChildren(true);
             int btnW=Math.round(actionW)-dp(6);
+            int rad=pillCard?22:16;
             LinearLayout left=col();left.setGravity(CENTER);
-            left.setBackground(shape(dark?0xFF2B2B30:0xFFE1E0DD,16));
-            put(left,icon("layers",18,fg),20,20,0);gap(left,2);
-            TextView tLbl=text(tr("Тема","Topic"),11,fg);tLbl.setGravity(CENTER);
+            left.setBackground(shape(material?tonalBg:(dark?0xFF242428:0xFFE1E0DC),rad));
+            put(left,icon("layers",18,material?tonalFg:fg),20,20,0);gap(left,2);
+            TextView tLbl=text(tr("Тема","Topic"),11,material?tonalFg:fg);tLbl.setGravity(CENTER);
             left.addView(tLbl,new LinearLayout.LayoutParams(wrap,wrap));
             hit(left,tr("Перенести в тему","Move to topic"),()->{
                 Haptics.tick(Look.this);
@@ -732,12 +1069,12 @@ abstract class Look extends Activity {
             });
             left.setVisibility(View.INVISIBLE);left.setAlpha(0f);
             FrameLayout.LayoutParams llp=new FrameLayout.LayoutParams(btnW,fill,Gravity.START|CENTER_VERTICAL);
-            llp.setMargins(0,dp(5),0,dp(5));
+            llp.setMargins(0,dp(pillCard?2:5),0,dp(pillCard?2:5));
             addView(left,llp);
             this.topicBtn=left;
 
             LinearLayout right=col();right.setGravity(CENTER);
-            right.setBackground(shape(accent,16));
+            right.setBackground(shape(danger,rad));
             put(right,icon("trash",18,Color.WHITE),20,20,0);gap(right,2);
             TextView dLbl=text(tr("Удалить","Delete"),11,Color.WHITE);dLbl.setGravity(CENTER);
             right.addView(dLbl,new LinearLayout.LayoutParams(wrap,wrap));
@@ -748,11 +1085,17 @@ abstract class Look extends Activity {
             });
             right.setVisibility(View.INVISIBLE);right.setAlpha(0f);
             FrameLayout.LayoutParams rlp=new FrameLayout.LayoutParams(btnW,fill,END|CENTER_VERTICAL);
-            rlp.setMargins(0,dp(5),0,dp(5));
+            rlp.setMargins(0,dp(pillCard?2:5),0,dp(pillCard?2:5));
             addView(right,rlp);
             this.deleteBtn=right;
 
-            foreground.setBackgroundColor(bg);
+            if(pillCard){
+                GradientDrawable fgBg=shape(card,24);
+                if(!material)fgBg.setStroke(Math.max(1,dp(0.8f)),rule);
+                foreground.setBackground(fgBg);
+            }else{
+                foreground.setBackgroundColor(bg);
+            }
             addView(foreground,new FrameLayout.LayoutParams(fill,fill));
         }
         private void updateOffset(float tx){
@@ -882,18 +1225,40 @@ abstract class Look extends Activity {
     }
     LinearLayout head(String s,Runnable back){
         LinearLayout l=put(root,row(),fill,60,0);
-        if(back!=null)action(l,"back",tr("Назад","Back"),back);
+        if(back!=null){
+            if(!material){
+                View bBtn=put(l,icon("back",19,fg),40,40,0);
+                GradientDrawable bBg=shape(card,20);bBg.setStroke(Math.max(1,dp(0.8f)),rule);
+                bBtn.setBackground(bBg);
+                hit(bBtn,tr("Назад","Back"),back);
+                gap(l,12);
+            }else{
+                action(l,"back",tr("Назад","Back"),back);
+            }
+        }
         if(s==null){
             View v=put(l,logo(),142,40,0);v.setContentDescription("Umarell");spring(l);
-        }else put(l,text(s,20,fg),0,wrap,1);
+        }else if(!material&&s.equals(s.toUpperCase(Locale.ROOT))){
+            TextView tv=put(l,mono(s,13,muted),0,wrap,1);
+            tv.setLetterSpacing(0.10f);
+        }else{
+            TextView tv=put(l,text(s,material?21:20,fg),0,wrap,1);
+            if(material)tv.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        }
         return l;
     }
     void heading(LinearLayout box,String s){
-        TextView v=put(box,text(s,18,fg),fill,42,0);v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        if(!material){
+            TextView v=put(box,mono(s.toUpperCase(Locale.ROOT),11,muted),fill,32,0);
+            v.setLetterSpacing(0.11f);
+            return;
+        }
+        TextView v=put(box,text(s,16,fg),fill,40,0);v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
     }
     TextView pill(LinearLayout box,String s,Runnable act){
-        TextView t=put(box,text(s,15,bg),fill,48,0);t.setGravity(CENTER);
-        t.setBackground(shape(fg,28));return hit(t,null,act);
+        TextView t=put(box,text(s,15,material?onPrimary:bg),fill,48,0);t.setGravity(CENTER);
+        t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        t.setBackground(shape(material?primary:fg,28));return hit(t,null,act);
     }
     LinearLayout item(LinearLayout box,String icon,String title,String desc,Runnable act){
         LinearLayout r=add(box,row());r.setMinimumHeight(dp(54));pad(r,3,10,3,10);
@@ -914,7 +1279,9 @@ abstract class Look extends Activity {
         dialog=d;
         ScrollView sv=new ScrollView(this);
         LinearLayout b=col();sv.addView(b);b.setPadding(dp(22),dp(12),dp(22),dp(28)+insetBottom);
-        sv.setBackground(shape(sheet,28));
+        GradientDrawable sb=shape(sheet,28);
+        if(!material)sb.setStroke(Math.max(1,dp(0.8f)),rule);
+        sv.setBackground(sb);
         LinearLayout header=put(b,row(),fill,52,0);
         TextView name=put(header,text(title,19,fg),addTopic==null?0:wrap,wrap,addTopic==null?1:0);single(name);
         if(addTopic!=null){

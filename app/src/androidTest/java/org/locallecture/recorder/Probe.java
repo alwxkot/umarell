@@ -65,6 +65,7 @@ public class Probe extends Instrumentation {
             checkPhotosAndMultiZip(c);
             checkLangPacksAndL10n(c,target);
             checkUx080(c,target);
+            checkStyleEngine090(c);
         }finally{
             target.deleteSharedPreferences(scope);
             removeFixture(area);
@@ -279,6 +280,15 @@ public class Probe extends Instrumentation {
         Shortcuts.sync(realTarget,false);
         Shortcuts.sync(realTarget,true);
         result.putString("v080","OK haptics(mutedInRec)+photoUndoRestore+shortcuts");
+    }
+    void checkStyleEngine090(Context c){
+        SharedPreferences sp=c.getSharedPreferences("settings",Context.MODE_PRIVATE);
+        require(Look.STYLE_MATERIAL.equals(sp.getString(Look.PREF_STYLE,Look.STYLE_MATERIAL)),"default style is Material You");
+        sp.edit().putString(Look.PREF_STYLE,Look.STYLE_NOTHING).apply();
+        require(Look.STYLE_NOTHING.equals(sp.getString(Look.PREF_STYLE,Look.STYLE_MATERIAL)),"switch to Nothing style");
+        sp.edit().putString(Look.PREF_STYLE,Look.STYLE_MATERIAL).apply();
+        require(Look.STYLE_MATERIAL.equals(sp.getString(Look.PREF_STYLE,Look.STYLE_MATERIAL)),"switch back to Material You");
+        result.putString("v090","OK dualStyle(material/nothing)");
     }
     void runBench(Context c,String outName)throws Exception{
         File ext=c.getExternalFilesDir(null);

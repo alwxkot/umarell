@@ -11,8 +11,8 @@ android {
         applicationId 'org.locallecture.recorder'
         minSdk 26
         targetSdk 34
-        versionCode 17
-        versionName '0.8.1'
+        versionCode 18
+        versionName '0.9.0'
         testInstrumentationRunner 'org.locallecture.recorder.Probe'
         ndk {
             if (project.hasProperty('emulatorOnly')) abiFilters 'x86_64'

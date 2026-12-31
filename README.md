@@ -9,7 +9,7 @@
 [![Android](https://img.shields.io/badge/Android-8.0%2B-202022?style=flat-square)](https://github.com/alwxkot/umarell/releases/latest)
 [![Offline ASR](https://img.shields.io/badge/ASR-100%25%20Offline%20%C2%B7%2075%20languages-202022?style=flat-square)](#language-packs)
 
-**English** · [Русский](README.ru.md) · [Download APK](https://github.com/alwxkot/umarell/releases/latest) · [Changelog](CHANGELOG.md)
+**English** · [Русский](README.ru.md) · [User Guide](GUIDE.md) · [Download APK](https://github.com/alwxkot/umarell/releases/latest) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -24,14 +24,16 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/home.jpg" width="24%" alt="Home screen" />
-  <img src="docs/screenshots/recording.jpg" width="24%" alt="Live recording with timestamped photo" />
-  <img src="docs/screenshots/player.jpg" width="24%" alt="Synced player with double-tap seek" />
-  <img src="docs/screenshots/languages.jpg" width="24%" alt="Downloadable language packs" />
+  <img src="docs/screenshots/home.jpg" width="24%" alt="Home — Material You" />
+  <img src="docs/screenshots/home_nothing.jpg" width="24%" alt="Home — Nothing style" />
+  <img src="docs/screenshots/recording.jpg" width="24%" alt="Live recording — Nothing style" />
+  <img src="docs/screenshots/player.jpg" width="24%" alt="Synced player — Material You" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/swipe.jpg" width="24%" alt="Swipe actions and Undo" />
+  <img src="docs/screenshots/player_nothing.jpg" width="24%" alt="Synced player — Nothing style" />
+  <img src="docs/screenshots/settings.jpg" width="24%" alt="Settings — Style switcher & M3 toggles" />
+  <img src="docs/screenshots/languages.jpg" width="24%" alt="Downloadable language packs" />
   <img src="docs/screenshots/transcript.jpg" width="24%" alt="Inline timestamped photos and phrase copy" />
 </p>
 
@@ -55,7 +57,7 @@
 - **Open Folder & Compact `M4A`** — saves to `Download/Umarell/<Topic>/` without duplicating storage (`M4A` by default ~15–30 MB per 1.5 h, or lossless `WAV` in Settings).
 - **Import Audio/Video & System Share** — share any `WAV / M4A / MP3 / OGG` audio or `MP4 / MKV / WEBM` video directly from your file manager or messenger via **Share → Umarell**.
 - **Call Recordings Auto-Import** — optionally connect your phone's call recording folder to transcribe calls into **Calls** grouped by contact name.
-- **RU / EN Interface + Dark & Light Themes** — instant System / Русский / English switching in Settings, dark (`Eigengrau`) and light palettes, with more visual styles planned.
+- **Two Built-In Canonical UI Styles (`Material You` & `Nothing`)** — switch globally in **Settings → Interface style** between **Material You** (real Android 12+ wallpaper Dynamic Color, smooth capsule waveform, M3 chips & switches — default) and **Nothing** (pure OLED dark/light, 5×7 dot-matrix clock, rotating cassette reels, dot-matrix waveform, 5-dot chevrons), plus Dark/Light themes and System / Русский / English UI.
 
 ---
 
@@ -76,9 +78,10 @@
 
 ## Installation
 
-1. Download the latest signed APK from [**Releases**](https://github.com/alwxkot/umarell/releases/latest) (`Umarell-0.8.1.apk`, Android 8.0+, `arm64-v8a` / `armeabi-v7a`).
+1. Download the latest signed APK from [**Releases**](https://github.com/alwxkot/umarell/releases/latest) (`Umarell-0.9.0.apk`, Android 8.0+, `arm64-v8a` / `armeabi-v7a`).
 2. Install the APK on your Android device (updates install seamlessly on top of older versions while preserving recordings, topics, and settings).
 3. Grant **Microphone** and **Notifications** permissions on first recording (**Camera** is requested only if you open the mini-camera).
+4. See the full [User Guide (GUIDE.md)](GUIDE.md) for all features, styles, and tips.
 
 ### Important: Background Battery Settings
 
