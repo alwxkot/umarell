@@ -1,0 +1,4 @@
+<paths>
+    <cache-path name="export" path="exports/" />
+    <files-path name="files" path="recordings/" />
+</paths>

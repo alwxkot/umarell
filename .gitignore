@@ -1,0 +1,29 @@
+# Gradle & Android build outputs
+/.gradle/
+/local.properties
+/**/build/
+/app/.cxx/
+/work/
+/dist/
+
+# IDE & OS files
+/.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Release signing material (never commit keys or passwords)
+*.p12
+*.jks
+*.dpapi
+*.keystore
+
+# Heavy downloadable model & compiled native static archives
+# Download model via .\Fetch-Model.ps1 and build native libs via .\Build-Umarell.ps1 -RebuildNative
+/app/src/main/assets/models/en-ru-uk.tzf
+/app/src/main/cpp/prebuilt/
+
+# Local private notes
+/ОТЧЕТ_*.md
+/ОТЧЁТ_*.md
+/ПЕРЕДАЧА_*.md

@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(lecturerecorder C)
+set(ENGINE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/tinyasr)
+add_library(tinyasr STATIC IMPORTED)
+set_target_properties(tinyasr PROPERTIES IMPORTED_LOCATION
+    ${CMAKE_CURRENT_SOURCE_DIR}/prebuilt/${ANDROID_ABI}/libtinyasr.a)
+add_library(recorder_asr SHARED bridge.c)
+target_include_directories(recorder_asr PRIVATE ${ENGINE_DIR}/include)
+target_compile_options(recorder_asr PRIVATE -O2 -Wall -Wextra)
+target_link_libraries(recorder_asr PRIVATE tinyasr log dl m)
+target_link_options(recorder_asr PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-sections -Wl,--exclude-libs,ALL)

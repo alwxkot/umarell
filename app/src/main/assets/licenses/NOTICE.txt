@@ -1,0 +1,6 @@
+Umarell • TinyASR / TelegramMessenger (en-ru-uk)
+https://github.com/dkaraush/tinyasr   c2e03f26442ab2e4b9e14c3919a85eede2f86d84
+https://huggingface.co/TelegramMessenger/TinyASR
+Apache License 2.0. Training data attribution: YODAS v3 (ESPnet), CC BY 3.0.
+AndroidX Core — Android Open Source Project, Apache License 2.0.
+Silero VAD — Silero Team, MIT. https://github.com/snakers4/silero-vad
