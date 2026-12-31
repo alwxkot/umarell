@@ -2,6 +2,17 @@
 
 All notable changes to **Umarell** are documented in this file.
 
+## [0.9.2] — 2026-12-31
+### Added
+- **In-place Home ↔ Recording transformation (Material 3 Expressive & Nothing):** starting or stopping a recording now transforms the Home screen cleanly in place with zero sideways slide navigation. The logo, Hero Card, and bottom dock stay locked in identical screen coordinates while the top-right gear morphs into the live recording badge, Recent recordings morph into live transcript + `Photo` + `Mark`, and dock icons morph (`Import → Pause`, `Record → Stop`, `Archive → Mark`). In **Nothing** mode, the tall Hero Cassette Card stays visible throughout recording with live ticking Ndot clock, gently spinning cassette reels, and scrolling dot-matrix waveform; pausing updates in place without resetting reel rotation.
+- **Pure digital zoom in the built-in mini-camera:** smooth pinch-to-zoom and a tap-to-cycle zoom pill (`1× → 2× → 3×`, up to `6×`) using sensor `SCALER_CROP_REGION` (pure digital crop on the active lens without switching physical camera modules), applied identically to both preview and captured JPEG photos, plus an outer shutter ring for instant recognition.
+
+### Fixed & Improved
+- **Flicker-free 1:1 live waveform scrolling:** fixed non-integer resampling jitter in `Signal` (`WAVE_LIVE`) so both Nothing dot-matrix columns and Material 3 capsule bars sample a contiguous 1:1 integer slice centered on the recording head (`33ms` poll cadence) — peaks now glide smoothly leftward with zero blinking.
+- **Concept 1 `umarell` dot-matrix logo & elongated Nothing Hero Card:** redesigned the Nothing `umarell` wordmark on a compact 7-row Ndot grid with crisp, separated circular dots and red base dots on `ll` (synced with the 7-tap shatter easter egg), and elongated the Nothing Hero Cassette Card with generous breathing space above and below `00:00:00`.
+- **Single-line Russian Settings layout:** shortened the Nothing right-side system language label (`Системный` / `System`) and enforced clean single-line alignment so `"Язык приложения"` never wraps onto two lines.
+- **Cohesive Undo snackbar (`Recording deleted`):** restyled the 5-second Undo pill natively for **Material 3 Expressive** (elevated Monet-tinted pill, solid accent Undo pill, full-width countdown track) and **Nothing** (OLED bordered pill, bold red monospace `UNDO`), while smoothly hiding the bottom dock underneath while the snackbar is active.
+
 ## [0.9.1] — 2026-12-31
 ### Added
 - **Switchable Adaptive App Icon (Material 3 Expressive & Nothing):** choose between the Google Material 3 Expressive icon (chunky blue/coral capsule waveform with Android 13+ `<monochrome>` Themed Icon support) and the Nothing dot-matrix icon via **Settings → App icon** (also auto-synced when switching **Interface style**), with dynamic App Shortcuts wired to the active launcher alias.

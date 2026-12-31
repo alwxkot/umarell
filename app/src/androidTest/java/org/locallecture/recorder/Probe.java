@@ -66,6 +66,7 @@ public class Probe extends Instrumentation {
             checkLangPacksAndL10n(c,target);
             checkUx080(c,target);
             checkStyleEngine090(c);
+            check092(c);
         }finally{
             target.deleteSharedPreferences(scope);
             removeFixture(area);
@@ -294,6 +295,46 @@ public class Probe extends Instrumentation {
         require(AppIcon.ICON_NOTHING.equals(AppIcon.mode(sp)),"switch icon pref to Nothing");
         sp.edit().putString(AppIcon.PREF_ICON,AppIcon.ICON_MATERIAL).apply();
         result.putString("v090","OK dualStyle(material/nothing)+appIcon");
+    }
+    void check092(Context c){
+        // Pure digital zoom crop region math (no lens switching)
+        android.graphics.Rect sensor=new android.graphics.Rect(0,0,4000,3000);
+        android.graphics.Rect r1=MiniCamera.computeCropRegion(sensor,1.0f);
+        require(r1.equals(sensor),"1x crop must match full sensor");
+        android.graphics.Rect r2=MiniCamera.computeCropRegion(sensor,2.0f);
+        require(r2.width()==2000&&r2.height()==1500&&r2.left==1000&&r2.top==750,"2x centered digital crop");
+        android.graphics.Rect r4=MiniCamera.computeCropRegion(sensor,4.0f);
+        require(r4.width()==1000&&r4.height()==750&&r4.left==1500&&r4.top==1125,"4x centered digital crop");
+        // Compact single-line L10n labels for Settings
+        SharedPreferences sp=c.getSharedPreferences("l10n_092",Context.MODE_PRIVATE);
+        L10n.setMode(sp,L10n.MODE_SYSTEM);
+        String shortLbl=L10n.shortModeLabel(sp);
+        require("Системный".equals(shortLbl)||"System".equals(shortLbl),"short system label: "+shortLbl);
+        L10n.setMode(sp,L10n.MODE_RU);
+        require("Русский".equals(L10n.shortModeLabel(sp)),"RU short label");
+        // 1:1 contiguous live waveform shift invariance (proves zero flicker/aliasing across ticks)
+        int nothingCols=55, matCols=27;
+        int nStart=LiveWaveform.NOW-(nothingCols/2), mStart=LiveWaveform.NOW-(matCols/2);
+        require(nStart>=0&&nStart+nothingCols<=LiveWaveform.COLUMNS,"Nothing 1:1 live window");
+        require(mStart>=0&&mStart+matCols<=LiveWaveform.COLUMNS,"Material 1:1 live window");
+        LiveWaveform lw=new LiveWaveform();
+        int[] prev=new int[LiveWaveform.COLUMNS], curr=new int[LiveWaveform.COLUMNS];
+        long rev=-1;
+        int[] peaks={9500,1200,6400,0,10800,3200,7700,400,8800,5100};
+        for(int step=0;step<peaks.length;step++){
+            lw.append(peaks[step]);
+            rev=lw.snapshot(curr,rev);
+            if(step>0){
+                for(int i=1;i<=nothingCols/2;i++){
+                    require(curr[nStart+i-1]==prev[nStart+i],"Nothing col shift mismatch at step "+step+" col "+i);
+                }
+                for(int b=1;b<=matCols/2;b++){
+                    require(curr[mStart+b-1]==prev[mStart+b],"Material bar shift mismatch at step "+step+" bar "+b);
+                }
+            }
+            System.arraycopy(curr,0,prev,0,LiveWaveform.COLUMNS);
+        }
+        result.putString("v092","OK digitalZoomCrop+shortLangLabel+1to1LiveWaveInvariance");
     }
     void runBench(Context c,String outName)throws Exception{
         File ext=c.getExternalFilesDir(null);

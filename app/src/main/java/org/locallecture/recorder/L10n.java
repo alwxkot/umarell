@@ -47,7 +47,15 @@ final class L10n {
         String m = mode(prefs);
         if (MODE_RU.equals(m)) return "Русский";
         if (MODE_EN.equals(m)) return "English";
-        return en ? "System (English)" : "Системный (Русский)";
+        return en ? "System (English)" : "Системный (русский)";
+    }
+
+    static String shortModeLabel(SharedPreferences prefs) {
+        boolean en = isEn(prefs);
+        String m = mode(prefs);
+        if (MODE_RU.equals(m)) return "Русский";
+        if (MODE_EN.equals(m)) return "English";
+        return en ? "System" : "Системный";
     }
 
     /** Localized display name for built-in topics without mutating stored folder keys. */

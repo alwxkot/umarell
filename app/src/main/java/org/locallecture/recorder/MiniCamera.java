@@ -42,6 +42,10 @@ final class MiniCamera {
     private int afMode = CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE;
     private Size previewSize = new Size(1280, 720);
     private Size captureSize = new Size(1920, 1080);
+    private Rect activeArray;
+    private volatile float maxZoom = 1f;
+    private volatile float zoom = 1f;
+    private final Runnable applyPreviewTask = this::applyPreviewNow;
 
     private volatile boolean closed;
     private boolean pendingPrecapture;
@@ -79,6 +83,40 @@ final class MiniCamera {
     boolean hasFlash() { return flashSupported; }
     int flashMode() { return flashMode; }
     boolean isTorchOn() { return torchOn; }
+    boolean canZoom() { return activeArray != null && maxZoom > 1.05f; }
+    float zoom() { return zoom; }
+    float maxZoom() { return maxZoom; }
+
+    /** Pure sensor digital crop on the active module (never switches physical lenses). */
+    static Rect computeCropRegion(Rect sensor, float zoomRatio) {
+        if (sensor == null || zoomRatio <= 1.001f) return sensor;
+        int w = sensor.width(), h = sensor.height();
+        int cropW = Math.max(2, Math.round(w / zoomRatio));
+        int cropH = Math.max(2, Math.round(h / zoomRatio));
+        int left = sensor.left + (w - cropW) / 2;
+        int top = sensor.top + (h - cropH) / 2;
+        return new Rect(left, top, left + cropW, top + cropH);
+    }
+
+    void setZoom(float next) {
+        if (closed || !canZoom()) return;
+        float clamped = Math.max(1f, Math.min(maxZoom, next));
+        if (clamped < 1.03f) clamped = 1f;
+        if (Math.abs(clamped - zoom) < 0.005f) return;
+        zoom = clamped;
+        updatePreviewSettings();
+    }
+
+    void cycleZoom() {
+        if (closed || !canZoom()) return;
+        float next;
+        if (zoom < 1.5f) next = Math.min(maxZoom, 2f);
+        else if (zoom < 2.6f && maxZoom >= 2.75f) next = Math.min(maxZoom, 3f);
+        else next = 1f;
+        zoom = next;
+        updatePreviewSettings();
+        notifyState();
+    }
 
     String flashLabel() {
         if (!flashSupported) return L10n.t(context, "Недоступна", "Unavailable");
@@ -106,6 +144,7 @@ final class MiniCamera {
         if (!canFlip() || closed) return;
         front = !front;
         torchOn = false;
+        zoom = 1f;
         reopen();
     }
 
@@ -241,6 +280,10 @@ final class MiniCamera {
             }
             Integer orient = ch.get(CameraCharacteristics.SENSOR_ORIENTATION);
             sensorOrientation = orient != null ? orient : 90;
+            activeArray = ch.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
+            Float mz = ch.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);
+            maxZoom = (activeArray != null && mz != null && mz > 1.05f) ? Math.min(mz, 6f) : 1f;
+            zoom = 1f;
             afMode = chooseAfMode(ch);
             StreamConfigurationMap map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
             if (map != null) {
@@ -306,18 +349,25 @@ final class MiniCamera {
     private void updatePreviewSettings() {
         Handler h = bg;
         if (closed || session == null || previewReq == null || h == null) return;
-        h.post(() -> {
-            if (closed || session == null || previewReq == null) return;
-            try {
-                applyControlModes(previewReq, false);
-                session.setRepeatingRequest(previewReq.build(), captureCallback, h);
-            } catch (Exception ignored) {}
-        });
+        h.removeCallbacks(applyPreviewTask);
+        h.post(applyPreviewTask);
+    }
+
+    private void applyPreviewNow() {
+        Handler h = bg;
+        if (closed || session == null || previewReq == null || h == null) return;
+        try {
+            applyControlModes(previewReq, false);
+            session.setRepeatingRequest(previewReq.build(), captureCallback, h);
+        } catch (Exception ignored) {}
     }
 
     private void applyControlModes(CaptureRequest.Builder b, boolean stillCapture) {
         b.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO);
         b.set(CaptureRequest.CONTROL_AF_MODE, afMode);
+        if (activeArray != null && maxZoom > 1.05f) {
+            b.set(CaptureRequest.SCALER_CROP_REGION, computeCropRegion(activeArray, zoom));
+        }
         if (flashSupported && torchOn) {
             b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
             b.set(CaptureRequest.FLASH_MODE, CaptureRequest.FLASH_MODE_TORCH);

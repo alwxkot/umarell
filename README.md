@@ -44,7 +44,7 @@
 - **Free & On-Device TinyASR Speech-to-Text** — live text preview during recording plus full high-accuracy transcription after stopping, using TinyASR + Silero VAD directly on the phone.
 - **75 Languages via Downloadable Packs** — Russian (`ru`), English (`en`), and Ukrainian (`uk`) work out of the box; 37 official `TelegramMessenger/TinyASR` packs (~30–38 MB each) can be downloaded in 1 tap or imported manually (`.tzf` / `.tzf.gz`).
 - **Decoupled Background Queue** — start a new recording immediately while a previous recording or imported file is still transcribing; background processing pauses cooperatively and resumes once the mic stops.
-- **Built-In Mini-Camera with Timestamped Photos** — snap whiteboard diagrams or slides mid-recording without leaving the recorder (torch, flash `Off / Auto / On`, front/back flip, drag-down to dismiss). Photos attach to the exact recording second, render **inline inside the transcript**, and export chronologically in TXT and ZIP archives.
+- **Built-In Mini-Camera with Timestamped Photos & Digital Zoom** — snap whiteboard diagrams or slides mid-recording without leaving the recorder (pinch-to-zoom & `1×/2×/3×` digital crop up to `6×`, torch, flash `Off / Auto / On`, front/back flip, drag-down to dismiss). Photos attach to the exact recording second, render **inline inside the transcript**, and export chronologically in TXT and ZIP archives.
 - **Fast One-Handed Gestures & Undo:**
   - **Swipe left** on any recording → red **Delete** button + **5-second Undo bar** (also works for photo deletion).
   - **Swipe right** → quick **Move to topic**.
@@ -69,7 +69,7 @@
 | Home / Archive | Swipe right → **Topic** | Quick-move recording into a topic folder |
 | Archive | Long-press row | Multi-select (multi-ZIP, audio-only delete, move) |
 | Recording | `Volume +` / `Volume −` | Add mark / Pause & resume (haptics muted!) |
-| Mini-camera | `Volume +` or `−` / Swipe down | Capture timestamped photo / Dismiss camera |
+| Mini-camera | Pinch / `Volume ±` / Swipe down | Digital zoom (`1×–6×`) / Capture photo / Dismiss camera |
 | Player | Double-tap left / right | Seek `−5 s` / `+5 s` (chains on rapid taps) |
 | Transcript | Tap / Long-press phrase | Seek to moment / Copy phrase (+ `+ Time`) |
 | Launcher icon | Long-press **Umarell** | Shortcuts: Start recording · Latest · Archive |
@@ -78,7 +78,7 @@
 
 ## Installation
 
-1. Download the latest signed APK from [**Releases**](https://github.com/alwxkot/umarell/releases/latest) (`Umarell-0.9.1.apk`, Android 8.0+, `arm64-v8a` / `armeabi-v7a`).
+1. Download the latest signed APK from [**Releases**](https://github.com/alwxkot/umarell/releases/latest) (`Umarell-0.9.2.apk`, Android 8.0+, `arm64-v8a` / `armeabi-v7a`).
 2. Install the APK on your Android device (updates install seamlessly on top of older versions while preserving recordings, topics, and settings).
 3. Grant **Microphone** and **Notifications** permissions on first recording (**Camera** is requested only if you open the mini-camera).
 4. See the full [User Guide (GUIDE.md)](GUIDE.md) for all features, styles, and tips.

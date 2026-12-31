@@ -20,7 +20,7 @@ import static android.view.Gravity.*;
 import java.util.*;
 
 abstract class Look extends Activity {
-    static final int ANIM_NONE=0, ANIM_FORWARD=1, ANIM_BACK=-1, ANIM_FADE=2;
+    static final int ANIM_NONE=0, ANIM_FORWARD=1, ANIM_BACK=-1, ANIM_FADE=2, ANIM_MORPH=3;
     static final String PREF_STYLE="ui_style", STYLE_MATERIAL="material", STYLE_NOTHING="nothing";
     static final PathInterpolator EASE=new PathInterpolator(0.2f,0f,0f,1f);
     int bg,card,sheet,dim,fg,muted,rule,accent,accentText,primary,onPrimary,tonalBg,tonalFg,danger;
@@ -43,6 +43,7 @@ abstract class Look extends Activity {
     private View shatterOverlay,shatteredLogo;
     SwipeRow openSwipeRow;
     private View actionBarView;
+    View dockSlot;
     private Runnable actionBarExpire,actionBarTimer;
     private final Handler lookUi=new Handler(Looper.getMainLooper());
     final int wrap=WRAP_CONTENT,fill=MATCH_PARENT;
@@ -158,6 +159,7 @@ abstract class Look extends Activity {
     void base(int anim){
         cleanupEasterEgg();
         openSwipeRow=null;
+        dockSlot=null;
         palette();
         ensureStage();
         View prev=scroll;
@@ -187,7 +189,7 @@ abstract class Look extends Activity {
         next.addView(root,new ScrollView.LayoutParams(fill,wrap));
         applyCurrentInsets();
         screenHost.addView(next,new FrameLayout.LayoutParams(fill,fill));
-        if(prev==null||anim==ANIM_NONE){
+        if(prev==null||anim==ANIM_NONE||anim==ANIM_MORPH){
             if(prev!=null){prev.animate().cancel();screenHost.removeView(prev);}
             return;
         }
@@ -418,15 +420,17 @@ abstract class Look extends Activity {
         if(k.equals("gear"))return put(parent,hit(icon(k,24,fg),desc,run),48,48,0);
         return put(parent,hit(icon(k,22,fg),desc,run),44,46,0);
     }
-    private static final int[] LOGO_WIDTHS={5,7,5,4,5,1,1};
+    // Authentic compact 7-row Ndot dot-matrix wordmark (Concept 1): sturdy larger closely-packed dots + red bottom dots on ll
+    private static final int LOGO_ROWS=7;
+    private static final int[] LOGO_WIDTHS={4,5,4,4,4,1,1};
     private static final int[][] LOGO_LETTERS={
-        {0,0,17,17,17,17,19,13},
-        {0,0,118,73,73,73,73,73},
-        {0,0,14,1,15,17,19,13},
-        {0,0,11,12,8,8,8,8},
-        {0,0,14,17,31,16,17,14},
-        {1,1,1,1,1,1,1,1},
-        {1,1,1,1,1,1,1,1}
+        {0,0, 9, 9, 9, 9, 7}, // u
+        {0,0,26,21,21,21,21}, // m
+        {0,0, 6, 1, 7, 9, 7}, // a
+        {0,0,11,12, 8, 8, 8}, // r
+        {0,0, 6, 9,15, 8, 7}, // e
+        {1,1, 1, 1, 1, 1, 1}, // l
+        {1,1, 1, 1, 1, 1, 1}  // l
     };
     View logo(){
         if(material){
@@ -441,13 +445,13 @@ abstract class Look extends Activity {
             final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
             protected void onDraw(Canvas c){
                 p.setColor(fg);
-                float u=Math.min(getWidth()/34.5f,getHeight()/8.2f);
+                float u=Math.min(getWidth()/29.0f,getHeight()/7.2f);
                 float left=u*.5f;
                 for(int l=0;l<LOGO_LETTERS.length;l++){
-                    for(int y=0;y<8;y++)for(int x=0;x<LOGO_WIDTHS[l];x++)
+                    for(int y=0;y<LOGO_ROWS;y++)for(int x=0;x<LOGO_WIDTHS[l];x++)
                         if((LOGO_LETTERS[l][y]&(1<<(LOGO_WIDTHS[l]-1-x)))!=0){
-                            p.setColor(l>=5&&y==7?accent:fg);
-                            c.drawCircle(left+x*u,getHeight()/2f+(y-3.85f)*u,u*.43f,p);
+                            p.setColor(l>=5&&y==LOGO_ROWS-1?accent:fg);
+                            c.drawCircle(left+x*u,getHeight()/2f+(y-3.0f)*u,u*.39f,p);
                         }
                     left+=(LOGO_WIDTHS[l]+1)*u;
                 }
@@ -501,19 +505,19 @@ abstract class Look extends Activity {
         float ox=logoLoc[0]-hostLoc[0];
         float oy=logoLoc[1]-hostLoc[1];
         float w=logoView.getWidth(), h=logoView.getHeight();
-        float u=Math.min(w/34.5f,h/8.2f);
+        float u=Math.min(w/29.0f,h/7.2f);
         float left=u*.5f;
         float cx=ox+w*0.5f, cy=oy+h*0.5f;
         float density=getResources().getDisplayMetrics().density;
         Random rng=new Random();
         ArrayList<LogoPiece> dots=new ArrayList<>(120);
         for(int l=0;l<LOGO_LETTERS.length;l++){
-            for(int y=0;y<8;y++)for(int x=0;x<LOGO_WIDTHS[l];x++){
+            for(int y=0;y<LOGO_ROWS;y++)for(int x=0;x<LOGO_WIDTHS[l];x++){
                 if((LOGO_LETTERS[l][y]&(1<<(LOGO_WIDTHS[l]-1-x)))==0)continue;
                 LogoPiece d=new LogoPiece();
                 d.homeX=ox+left+x*u;
-                d.homeY=oy+h/2f+(y-3.85f)*u;
-                d.r=u*.43f;
+                d.homeY=oy+h/2f+(y-3.0f)*u;
+                d.r=u*.39f;
                 d.x=d.homeX; d.y=d.homeY;
                 float dx=d.homeX-cx, dy=d.homeY-cy;
                 float dist=(float)Math.hypot(dx,dy)+1f;
@@ -523,7 +527,7 @@ abstract class Look extends Activity {
                 d.vy=(float)Math.sin(angle)*burst-(90f+rng.nextFloat()*240f)*density;
                 d.bounce=0.52f+rng.nextFloat()*0.24f;
                 d.delay=(l/(float)(LOGO_LETTERS.length-1))*0.34f+rng.nextFloat()*0.12f;
-                d.red=(l>=5&&y==7);
+                d.red=(l>=5&&y==LOGO_ROWS-1);
                 dots.add(d);
             }
             left+=(LOGO_WIDTHS[l]+1)*u;
@@ -978,8 +982,8 @@ abstract class Look extends Activity {
             float w=getWidth(), h=getHeight();
             if(w<=0||h<=0)return;
             float cy=h*0.5f;
-            float winW=Math.min(w-dp(44),dp(202));
-            float winH=Math.min(h-dp(4),dp(50));
+            float winW=Math.min(w-dp(40),dp(212));
+            float winH=Math.min(h-dp(4),dp(54));
             int winFill=dark?0xFF0C0C0E:0xFFEAEAE6;
             winRect.set((w-winW)*0.5f,cy-winH*0.5f,(w+winW)*0.5f,cy+winH*0.5f);
             p.setStyle(Paint.Style.FILL);
@@ -989,8 +993,8 @@ abstract class Look extends Activity {
             p.setStrokeWidth(dp(0.8f));
             p.setColor(dark?0xFF222226:0xFFDADAD4);
             c.drawRoundRect(winRect,winH*0.5f,winH*0.5f,p);
-            float rad=Math.min(winH*0.38f,dp(16));
-            float gapX=Math.min(winW*0.30f,dp(54));
+            float rad=Math.min(winH*0.38f,dp(17));
+            float gapX=Math.min(winW*0.30f,dp(58));
             drawReel(c,w*0.5f-gapX,cy,rad,winFill);
             drawReel(c,w*0.5f+gapX,cy,rad,winFill);
             // Delicate mechanical tape ticks between the two reels (matches Concept 1)
@@ -1216,6 +1220,7 @@ abstract class Look extends Activity {
             if(vw<=0||vh<=0)return;
             if(material){
                 // Google Material 3 Expressive: 27 thick, chunky, juicy vertical capsule bars!
+                // WAVE_LIVE samples exact 1:1 integer indices centered on LiveWaveform.NOW (zero jitter/flicker).
                 int count=27;
                 float padX=dp(18);
                 float span=Math.max(1f,vw-padX*2f);
@@ -1228,18 +1233,23 @@ abstract class Look extends Activity {
                 int dimBar=dark?0xFF474E5E:0xFFBFC6D6;
                 RectF r=new RectF();
                 pen.setStyle(Paint.Style.FILL);
+                int liveStart=LiveWaveform.NOW-(count/2);
                 for(int b=0;b<count;b++){
-                    int idx0=Math.min(levels.length-1,(int)Math.floor(b*(levels.length/(float)count)));
-                    int idx1=Math.min(levels.length-1,(int)Math.ceil((b+1)*(levels.length/(float)count))-1);
                     int v=0;
-                    for(int k=idx0;k<=idx1;k++)v=Math.max(v,levels[k]);
+                    if(mode==WAVE_LIVE){
+                        int srcIdx=liveStart+b;
+                        if(srcIdx>=0&&srcIdx<levels.length)v=levels[srcIdx];
+                    }else{
+                        int idx0=Math.min(levels.length-1,(int)Math.floor(b*(levels.length/(float)count)));
+                        int idx1=Math.min(levels.length-1,(int)Math.ceil((b+1)*(levels.length/(float)count))-1);
+                        for(int k=idx0;k<=idx1;k++)v=Math.max(v,levels[k]);
+                    }
                     v=Math.min(maxLvl,v);
                     float x=padX+b*step;
                     float norm=v/(float)maxLvl;
-                    // Expressive dynamic contrast curve (distinct valleys & peaks!)
                     float shaped=player?(float)Math.pow(norm,1.35):norm;
                     float halfH=Math.max(dp(3.5f),(0.12f+0.88f*shaped)*maxHalf);
-                    boolean active=player?(x<=cursorX+step*0.2f):(x<=cursorX&&v>0);
+                    boolean active=player?(x<=cursorX+step*0.2f):(x<=cursorX+0.5f&&v>0);
                     pen.setColor(active?primary:dimBar);
                     r.set(x-barW*0.5f,cy-halfH,x+barW*0.5f,cy+halfH);
                     c.drawRoundRect(r,barW*0.5f,barW*0.5f,pen);
@@ -1252,36 +1262,45 @@ abstract class Look extends Activity {
                 c.drawRoundRect(r,curW*0.5f,curW*0.5f,pen);
                 return;
             }
-            // Authentic Nothing OS 3.0 dot-matrix circular LED columns (Concept 1 & Concept 2)
-            float padX=dp(mode==WAVE_HOME?18:(mode==WAVE_PLAYER?18:14));
+            // Authentic Nothing OS 3.0 dot-matrix circular LED columns (Concept 1 & Concept 2).
+            // WAVE_LIVE uses exact 1:1 integer slice centered on LiveWaveform.NOW so every column marches smoothly left with ZERO flicker!
+            float padX=dp(18);
             float span=Math.max(1f,vw-padX*2f);
-            int cols=mode==WAVE_HOME?63:(mode==WAVE_LIVE?55:59);
+            int cols=mode==WAVE_PLAYER?59:55;
             float step=span/(cols-1);
             float cy=vh*0.5f;
-            int maxLvl=mode==WAVE_PLAYER?7:(mode==WAVE_HOME?6:9);
-            float dotSpacing=mode==WAVE_HOME?(vh*0.044f):(mode==WAVE_LIVE?(vh*0.038f):(vh*0.044f));
-            float dotR=Math.min(step*0.33f,dotSpacing*0.35f);
+            int maxLvl=mode==WAVE_PLAYER?7:6;
+            float dotSpacing=Math.max(dp(2.6f),(vh-dp(mode==WAVE_PLAYER?10:18))/(maxLvl*2f+1f));
+            float dotR=Math.min(step*0.35f,dotSpacing*0.38f);
             float cursorX=mode==WAVE_PLAYER?(padX+span*progress):(padX+span*0.5f);
             int dimDot=dark?0xFF3A3A40:0xFFC4C4C8;
             int tickCol=dark?0xFF38383E:0xFFB0B0B4;
+            int liveStart=LiveWaveform.NOW-(cols/2);
+            int midCol=cols/2;
             pen.setStyle(Paint.Style.FILL);
             for(int i=0;i<cols;i++){
-                int srcIdx=Math.min(levels.length-1,Math.round(i*(levels.length-1f)/(cols-1f)));
-                int raw=levels[srcIdx];
+                int raw;
+                if(mode==WAVE_LIVE){
+                    int srcIdx=liveStart+i;
+                    raw=(srcIdx>=0&&srcIdx<levels.length)?levels[srcIdx]:0;
+                }else{
+                    int srcIdx=Math.min(levels.length-1,Math.round(i*(levels.length-1f)/(cols-1f)));
+                    raw=levels[srcIdx];
+                }
                 int v=Math.min(maxLvl,Math.round(raw*(maxLvl/(player?7f:10f))));
                 float x=padX+i*step;
                 if(mode==WAVE_HOME){
                     if(v==0&&i>cols-5)continue;
                     pen.setColor(v==0?dimDot:fg);
                 }else if(mode==WAVE_LIVE){
-                    pen.setColor(x>cursorX?dimDot:(v==0?(dark?0xFFD8D8DC:fg):fg));
+                    pen.setColor(i>midCol?dimDot:(v==0?(dark?0xFFB8B8C0:fg):fg));
                 }else{
                     pen.setColor(x>cursorX?dimDot:fg);
                 }
                 for(int j=-v;j<=v;j++){
                     c.drawCircle(x,cy+j*dotSpacing,dotR,pen);
                 }
-                if(mode==WAVE_HOME&&(i%4==0)){
+                if((mode==WAVE_HOME||mode==WAVE_LIVE)&&(i%4==0)){
                     pen.setColor(tickCol);
                     float th=(i%8==0)?dp(5f):dp(2.8f);
                     c.drawRect(x-dp(0.45f),dp(2),x+dp(0.45f),dp(2)+th,pen);
@@ -1289,9 +1308,9 @@ abstract class Look extends Activity {
                 }
             }
             pen.setColor(accent);
-            float lineW=dp(mode==WAVE_HOME?1.3f:1.6f);
-            float topInset=dp(mode==WAVE_LIVE?14:(mode==WAVE_PLAYER?8:5));
-            float botInset=dp(mode==WAVE_LIVE?14:5);
+            float lineW=dp(mode==WAVE_PLAYER?1.6f:1.4f);
+            float topInset=dp(mode==WAVE_PLAYER?8:5);
+            float botInset=dp(5);
             c.drawRect(cursorX-lineW*0.5f,topInset,cursorX+lineW*0.5f,vh-botInset,pen);
             if(mode==WAVE_PLAYER){
                 c.drawCircle(cursorX,topInset,dp(3.0f),pen);
@@ -1308,25 +1327,46 @@ abstract class Look extends Activity {
         ensureStage();
         if(overlayHost==null)return;
         LinearLayout bar=col();
-        GradientDrawable pillBg=shape(dark?0xFF28282C:0xFF1A1A1D,20);
-        pillBg.setStroke(Math.max(1,dp(1)),dark?0xFF3A3A40:0xFF2D2D32);
-        bar.setBackground(pillBg);
-        bar.setElevation(dp(10));
+        final float pillR=26f;
+        int barFill, msgInk, btnFill, btnInk, timerCol;
+        if(material){
+            // Material 3 Expressive elevated Monet-tinted pill snackbar (no harsh border!)
+            barFill=dark?blendColor(dim,primary,0.22f):blendColor(color("252934"),primary,0.14f);
+            msgInk=0xFFF5F7FC;
+            btnFill=dark?primary:tonalBg;
+            btnInk=dark?onPrimary:tonalFg;
+            timerCol=dark?((primary&0x00FFFFFF)|0xB3000000):((tonalBg&0x00FFFFFF)|0xCC000000);
+            bar.setBackground(shape(barFill,pillR));
+            bar.setElevation(dp(8));
+        }else{
+            // Authentic Nothing OS 3.0 OLED bordered pill + bold monochrome/red accent
+            barFill=dark?0xFF161618:0xFF141416;
+            msgInk=0xFFFFFFFF;
+            btnFill=accent;
+            btnInk=0xFFFFFFFF;
+            timerCol=accent;
+            GradientDrawable pillBg=shape(barFill,pillR);
+            pillBg.setStroke(Math.max(1,dp(0.85f)),dark?0xFF2B2B31:0xFF28282E);
+            bar.setBackground(pillBg);
+            bar.setElevation(dp(10));
+        }
         bar.setOutlineProvider(new ViewOutlineProvider(){
-            @Override public void getOutline(View v,Outline o){o.setRoundRect(0,0,v.getWidth(),v.getHeight(),dp(20));}
+            @Override public void getOutline(View v,Outline o){o.setRoundRect(0,0,v.getWidth(),v.getHeight(),dp(pillR));}
         });
         bar.setClipToOutline(true);
         LinearLayout content=row();
-        pad(content,16,12,12,10);
-        TextView msgView=put(content,text(message,14,0xFFF6F5F2),0,wrap,1);
+        pad(content,18,12,12,9);
+        TextView msgView=put(content,text(message,14,msgInk),0,wrap,1);
+        if(material)msgView.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         msgView.setMaxLines(2);msgView.setEllipsize(TextUtils.TruncateAt.END);
         if(actionLabel!=null&&!actionLabel.isEmpty()&&onAction!=null){
             gap(content,10);
-            int actCol=material?(dark?primary:color("A8C7FA")):0xFFFF5B4A;
-            TextView btn=text(actionLabel,14,actCol);
-            btn.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-            pad(btn,10,6,10,6);
-            btn.setBackground(shape((actCol&0x00FFFFFF)|0x22000000,12));
+            String btnTxt=material?actionLabel:actionLabel.toUpperCase(Locale.ROOT);
+            TextView btn=material?text(btnTxt,13.5f,btnInk):mono(btnTxt,11.5f,btnInk);
+            if(material)btn.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            else{btn.setTypeface(Typeface.create(Typeface.MONOSPACE,Typeface.BOLD));btn.setLetterSpacing(0.06f);}
+            pad(btn,14,7,14,7);
+            btn.setBackground(shape(btnFill,18));
             put(content,btn,wrap,wrap,0);
             hit(btn,actionLabel,()->{
                 Haptics.click(this);
@@ -1335,19 +1375,31 @@ abstract class Look extends Activity {
             });
         }
         bar.addView(content,new LinearLayout.LayoutParams(fill,wrap));
+        // Subtle inset rounded countdown track + active progress bar
+        FrameLayout timerWrap=new FrameLayout(this);
+        pad(timerWrap,20,0,20,7);
+        View timerTrack=new View(this);
+        timerTrack.setBackground(shape(material?0x2EFFFFFF:0xFF2A2A30,2));
+        timerWrap.addView(timerTrack,new FrameLayout.LayoutParams(fill,dp(2.5f)));
         View timerLine=new View(this);
-        timerLine.setBackgroundColor(accent);
-        bar.addView(timerLine,new LinearLayout.LayoutParams(fill,dp(2.5f)));
+        timerLine.setBackground(shape(timerCol,2));
+        timerWrap.addView(timerLine,new FrameLayout.LayoutParams(fill,dp(2.5f)));
+        bar.addView(timerWrap,new LinearLayout.LayoutParams(fill,wrap));
         int widthDp=getResources().getConfiguration().screenWidthDp;
         int maxW=widthDp>=560?dp(480):fill;
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(maxW,wrap,BOTTOM|CENTER_HORIZONTAL);
-        lp.setMargins(dp(16),0,dp(16),dp(16)+insetBottom);
+        lp.setMargins(dp(18),0,dp(18),dp(16)+insetBottom);
         actionBarView=bar;
         actionBarExpire=onExpire;
         actionBarTimer=()->dismissActionBar(true);
+        if(dockSlot!=null){
+            dockSlot.animate().cancel();
+            dockSlot.animate().alpha(0f).setDuration(130).setInterpolator(EASE)
+                    .withEndAction(()->{if(actionBarView!=null&&dockSlot!=null)dockSlot.setVisibility(View.INVISIBLE);}).start();
+        }
         overlayHost.addView(bar,lp);
-        bar.setTranslationY(dp(28));bar.setAlpha(0f);
-        bar.animate().translationY(0f).alpha(1f).setDuration(200).setInterpolator(EASE).start();
+        bar.setTranslationY(dp(26));bar.setAlpha(0f);bar.setScaleX(0.96f);bar.setScaleY(0.96f);
+        bar.animate().translationY(0f).alpha(1f).scaleX(1f).scaleY(1f).setDuration(210).setInterpolator(EASE).start();
         bar.post(()->{
             if(actionBarView!=bar)return;
             timerLine.setPivotX(0f);
@@ -1367,6 +1419,11 @@ abstract class Look extends Activity {
             bar.animate().translationY(dp(20)).alpha(0f).setDuration(150).setInterpolator(EASE)
                     .withEndAction(()->{if(overlayHost!=null)overlayHost.removeView(bar);}).start();
         }
+        if(dockSlot!=null){
+            dockSlot.animate().cancel();
+            dockSlot.setVisibility(View.VISIBLE);
+            dockSlot.animate().alpha(1f).setDuration(170).setInterpolator(EASE).start();
+        }
         if(commit&&expire!=null)expire.run();
     }
     void commitPendingActionBar(){
@@ -1378,6 +1435,11 @@ abstract class Look extends Activity {
         if(bar!=null&&overlayHost!=null){
             bar.animate().cancel();
             overlayHost.removeView(bar);
+        }
+        if(dockSlot!=null){
+            dockSlot.animate().cancel();
+            dockSlot.setVisibility(View.VISIBLE);
+            dockSlot.setAlpha(1f);
         }
         if(expire!=null)expire.run();
     }
@@ -1510,6 +1572,7 @@ abstract class Look extends Activity {
                 openSwipeRow=this;
             }else if(openSwipeRow==this){
                 openSwipeRow=null;
+        dockSlot=null;
             }
             float from=fgView.getTranslationX();
             if(Math.abs(from-target)<0.5f){updateOffset(target);return;}
@@ -1613,7 +1676,7 @@ abstract class Look extends Activity {
             }
         }
         if(s==null){
-            int lw=material?164:124, lh=material?42:32;
+            int lw=material?164:122, lh=material?42:28;
             View v=put(l,logo(),lw,lh,0);v.setContentDescription("Umarell");spring(l);
         }else if(!material&&s.equals(s.toUpperCase(Locale.ROOT))){
             TextView tv=put(l,mono(s,12,dark?0xFFDCDCDC:fg),0,wrap,1);

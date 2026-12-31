@@ -62,6 +62,7 @@ public final class MainActivity extends Look {
     private WavyProgressView jobProgress;
     private ImageView recPhotoBtnThumb;
     private View recPhotoBtnThumbWrap,recDotCore,recDotHalo;
+    private ViewGroup recPauseBtn;
     private PopupWindow langPopup;
     private MiniCamera miniCamera;
     private FrameLayout cameraOverlay;
@@ -69,7 +70,8 @@ public final class MainActivity extends Look {
     private HorizontalScrollView recPhotoScroll;
     private ImageView cameraThumbView;
     private View cameraBackdrop,cameraFlashView,cameraShutterBtn;
-    private TextView cameraStatusPill,cameraBadge;
+    private TextView cameraStatusPill,cameraBadge,cameraZoomPill;
+    private boolean cameraPinching;
     private TextView seekBadgeLeft,seekBadgeRight;
     private int seekAccSide,seekAccSec;
     private Runnable seekBadgeHide;
@@ -88,7 +90,7 @@ public final class MainActivity extends Look {
     private Uri pendingImport;
     private String pendingName;
     private final Runnable tick=new Runnable(){
-        public void run(){if(started){refresh();ui.postDelayed(this,isRecording()&&!paused?80:125);}}
+        public void run(){if(started){refresh();ui.postDelayed(this,isRecording()&&!paused?33:125);}}
     };
     public void onCreate(Bundle b){
         super.onCreate(b);
@@ -316,8 +318,11 @@ public final class MainActivity extends Look {
     }
     private void refresh(){
         if(isRecording()){
-            if(!page.equals("run")||shown!=RECORDING||lastPause!=paused){
-                running(!page.equals("run")?ANIM_FORWARD:ANIM_NONE);
+            if(!page.equals("run")||shown!=RECORDING){
+                running(page.equals("home")?ANIM_MORPH:ANIM_NONE);
+            }else if(lastPause!=paused){
+                lastPause=paused;
+                updatePauseDockButton();
             }
             if(shown==RECORDING){
                 String tStr=Store.time(recorded);
@@ -326,7 +331,7 @@ public final class MainActivity extends Look {
                 if(cassetteReels!=null)cassetteReels.setSpinning(!paused);
                 meter.showLive();
                 if(!material){
-                    state.setText((paused?tr("ПАУЗА ","PAUSE "):"REC ")+shortTime(recorded));
+                    state.setText(paused?tr("ПАУЗА","PAUSE"):tr("ЗАПИСЬ","REC"));
                     state.setTextColor(paused?muted:fg);
                     if(recDotCore!=null)recDotCore.setBackground(shape(paused?muted:accent,4));
                     if(recDotHalo!=null)recDotHalo.setVisibility(paused?View.INVISIBLE:View.VISIBLE);
@@ -335,8 +340,12 @@ public final class MainActivity extends Look {
                         else{note.setVisibility(View.VISIBLE);note.setText(tr("МЕТКА ","MARK ")+shortMark(latestMark));}
                     }
                 }else{
-                    state.setText((paused?"Ⅱ  ":"●  ")+recordStatus);
-                    if(note!=null)note.setText(latestMark.isEmpty()?"":tr("Метка  ","Mark  ")+latestMark);
+                    state.setText(paused?tr("Ⅱ  Пауза","Ⅱ  Paused"):tr("●  Идёт запись","●  Recording"));
+                    state.setTextColor(paused?muted:danger);
+                    if(note!=null){
+                        if(latestMark.isEmpty()){note.setVisibility(View.GONE);}
+                        else{note.setVisibility(View.VISIBLE);note.setText(tr("Метка · ","Mark · ")+shortMark(latestMark));}
+                    }
                 }
                 if(photoBtnLabel!=null){
                     if(!material)photoBtnLabel.setText(photoCount>0?tr("ФОТО · ","PHOTO · ")+photoCount:tr("ФОТО","PHOTO"));
@@ -356,7 +365,7 @@ public final class MainActivity extends Look {
             }
         }else{
             if(cameraOpen)closeCameraOverlay(false);
-            if(page.equals("run")){seen=version;Haptics.confirm(this);home(ANIM_BACK);return;}
+            if(page.equals("run")){seen=version;Haptics.confirm(this);home(ANIM_MORPH);return;}
             if(jobBanner!=null){
                 boolean busy=isProcessing();
                 jobBanner.setVisibility(busy?View.VISIBLE:View.GONE);
@@ -383,7 +392,7 @@ public final class MainActivity extends Look {
         dismissLangPopup();
         if(!where.equals("run")&&cameraOpen)closeCameraOverlay(false);
         closeSheet();release();page=where;generation++;editMode=false;pendingSeekMs=-1;pendingSeekPlay=false;lastScrollTouch=0;base(anim);
-        jobBanner=null;jobLabel=null;jobProgress=null;photoBtnLabel=null;queueNote=null;recPhotoStrip=null;recPhotoScroll=null;recPhotoBtnThumb=null;recPhotoBtnThumbWrap=null;recDotCore=null;recDotHalo=null;
+        jobBanner=null;jobLabel=null;jobProgress=null;photoBtnLabel=null;queueNote=null;recPhotoStrip=null;recPhotoScroll=null;recPhotoBtnThumb=null;recPhotoBtnThumbWrap=null;recDotCore=null;recDotHalo=null;recPauseBtn=null;
         timer=null;dotTimer=null;cassetteReels=null;
         langPackList=null;activeDlBar=null;activeDlLabel=null;
         seekBadgeLeft=null;seekBadgeRight=null;seekAccSide=0;seekAccSec=0;
@@ -1027,7 +1036,7 @@ public final class MainActivity extends Look {
         final LinearLayout[] appLangRef={null};
         appLangRef[0]=settingsRow(g1,3,4,"globe",tr("Язык приложения","App language"),
                 material?L10n.modeLabel(prefs):null,
-                material?null:L10n.modeLabel(prefs),
+                material?null:L10n.shortModeLabel(prefs),
                 ()->pickAppLanguage(appLangRef[0]));
 
         gap(root,16);
@@ -1331,15 +1340,23 @@ public final class MainActivity extends Look {
             v.setBackground(segmentedBg(idx,total,card));
             pad(v,16,11,14,11);
             if(rightVal!=null&&!rightVal.isEmpty()){
-                addInline(v,text(rightVal,13,muted));gap(v,6);
+                gap(v,8);
+                TextView rv=text(rightVal,13,muted);single(rv);
+                addInline(v,rv);gap(v,6);
             }
             put(v,icon("next",16,muted),20,20,0);
             return v;
         }
         if(idx>0)line(group);
         LinearLayout v=item(group,symbol,title,desc,act);
+        if((desc==null||desc.isEmpty())&&v.getChildCount()>=3&&v.getChildAt(2) instanceof LinearLayout){
+            LinearLayout lbls=(LinearLayout)v.getChildAt(2);
+            if(lbls.getChildCount()>0&&lbls.getChildAt(0) instanceof TextView)single((TextView)lbls.getChildAt(0));
+        }
         if(rightVal!=null&&!rightVal.isEmpty()){
-            addInline(v,text(rightVal,13,muted));gap(v,6);
+            gap(v,8);
+            TextView rv=text(rightVal,13,muted);single(rv);
+            addInline(v,rv);gap(v,6);
         }
         put(v,icon("next",15,muted),18,18,0);
         return v;
@@ -1365,19 +1382,23 @@ public final class MainActivity extends Look {
         GradientDrawable fBg=shape(card,material?30:24);
         if(!material)fBg.setStroke(Math.max(1,dp(0.65f)),dark?0xFF202024:rule);
         face.setBackground(fBg);
-        boolean compact=height()<680;
+        int hDp=height();
+        boolean compact=hDp<680;
+        boolean tall=hDp>=760;
         selectors(face,isLive?null:this::home);
         if(!material){
-            // Authentic Nothing OS 3.0 Concept 1 hero: crisp Ndot clock + recessed cassette window + compact dot wave
+            // Authentic Nothing OS 3.0 Concept 1 tall cassette card: generous breathing space above/below 00:00:00,
+            // spinning cassette reels during live recording, and 1:1 flicker-free dot-matrix wave!
             timer=null;
-            dotTimer=put(face,new DotClockView(),fill,compact?40:46,0);
+            gap(face,tall?22:(compact?6:12));
+            dotTimer=put(face,new DotClockView(),fill,tall?52:(compact?38:44),0);
             dotTimer.setTimeText(isLive?Store.time(recorded):"00:00:00");
-            gap(face,compact?6:10);
-            cassetteReels=put(face,new CassetteReelsView(),fill,compact?46:54,0);
+            gap(face,tall?26:(compact?8:16));
+            cassetteReels=put(face,new CassetteReelsView(),fill,tall?64:(compact?46:54),0);
             cassetteReels.setSpinning(isLive&&!paused);
-            gap(face,compact?6:10);
-            meter=put(face,new Signal(WAVE_HOME),fill,compact?50:62,0);
-            gap(face,14);
+            gap(face,tall?22:(compact?8:14));
+            meter=put(face,new Signal(isLive?WAVE_LIVE:WAVE_HOME),fill,tall?84:(compact?52:66),0);
+            gap(face,tall?22:14);
         }else{
             dotTimer=null;cassetteReels=null;
             timer=text(isLive?Store.time(recorded):"00:00:00",Math.min(46,shortSide()*.125f),fg);
@@ -1391,7 +1412,14 @@ public final class MainActivity extends Look {
         if(isLive)meter.showLive();
     }
     private void addInline(LinearLayout r,View v){put(r,v,wrap,wrap,0);}
-    private void expressiveDockPill(LinearLayout parent,String symbol,String title,Runnable run){
+    private void morphIn(View v,float dyDp,float startScale){
+        if(v==null)return;
+        v.setAlpha(0f);
+        if(dyDp!=0f)v.setTranslationY(dp(dyDp));
+        if(startScale!=1f){v.setScaleX(startScale);v.setScaleY(startScale);}
+        v.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(200).setInterpolator(EASE).start();
+    }
+    private LinearLayout expressiveDockPill(LinearLayout parent,String symbol,String title,Runnable run){
         LinearLayout p=put(parent,row(),0,50,1);
         p.setGravity(CENTER);
         p.setBackground(shape(tonalBg,25));
@@ -1403,75 +1431,114 @@ public final class MainActivity extends Look {
         single(lbl);
         addInline(p,lbl);
         hit(p,title,run);
+        return p;
     }
-    private View circleAction(LinearLayout parent,String symbol,String desc,Runnable run){
-        View v=put(parent,icon(symbol,20,fg),52,52,0);
+    private FrameLayout circleAction(LinearLayout parent,String symbol,String desc,Runnable run){
+        FrameLayout f=new FrameLayout(this);
         GradientDrawable cBg=shape(card,26);cBg.setStroke(Math.max(1,dp(0.65f)),dark?0xFF202024:rule);
-        v.setBackground(cBg);
-        return hit(v,desc,run);
+        f.setBackground(cBg);
+        f.addView(icon(symbol,20,fg),new FrameLayout.LayoutParams(fill,fill,CENTER));
+        put(parent,f,52,52,0);
+        return hit(f,desc,run);
     }
-    private void controls(boolean recording){
+    private void updatePauseDockButton(){
+        if(recPauseBtn==null)return;
+        recPauseBtn.removeAllViews();
+        String desc=paused?tr("Продолжить","Resume"):tr("Пауза","Pause");
+        recPauseBtn.setContentDescription(desc);
+        if(material){
+            LinearLayout p=(LinearLayout)recPauseBtn;
+            put(p,icon(paused?"play":"pause",18,tonalFg),19,19,0);
+            gap(p,7);
+            TextView lbl=text(paused?tr("Дальше","Resume"):tr("Пауза","Pause"),14,tonalFg);
+            lbl.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            single(lbl);
+            addInline(p,lbl);
+        }else{
+            recPauseBtn.addView(icon(paused?"play":"pause",20,fg),new FrameLayout.LayoutParams(fill,fill,CENTER));
+        }
+    }
+    private void controls(boolean recording,boolean morph){
         gap(root,height()<680?10:16);
         if(!material){
-            if(recording){
-                // Authentic Nothing Concept 1 right dock: Pause & Flag aligned to card edges, 70dp white-ring Stop centered!
-                LinearLayout bar=put(root,row(),fill,height()<680?72:78,0);bar.setGravity(CENTER_VERTICAL);
-                pad(bar,4,0,4,0);
-                circleAction(bar,paused?"play":"pause",paused?tr("Продолжить","Resume"):tr("Пауза","Pause"),()->command(PAUSE));
-                spring(bar);
-                put(bar,hit(recordButton(true),tr("Остановить и сохранить","Stop and save"),()->command(STOP)),70,70,0);
-                spring(bar);
-                circleAction(bar,"flag",tr("Метка","Mark"),()->command(MARK));
-                return;
+            // Identical dock height & locked left/right circle X/Y positions between Home & Recording!
+            LinearLayout bar=put(root,row(),fill,height()<680?62:68,0);bar.setGravity(CENTER_VERTICAL);
+            dockSlot=bar;
+            pad(bar,14,0,14,0);
+            FrameLayout leftBtn=recording
+                    ?circleAction(bar,paused?"play":"pause",paused?tr("Продолжить","Resume"):tr("Пауза","Pause"),()->command(PAUSE))
+                    :circleAction(bar,"import",tr("Импорт","Import"),this::importAudio);
+            if(recording)recPauseBtn=leftBtn;
+            spring(bar);
+            View centerBtn=recording
+                    ?put(bar,hit(recordButton(true),tr("Остановить и сохранить","Stop and save"),()->command(STOP)),60,60,0)
+                    :put(bar,hit(recordButton(false),tr("Начать запись","Start recording"),this::begin),152,52,0);
+            spring(bar);
+            FrameLayout rightBtn=recording
+                    ?circleAction(bar,"flag",tr("Метка","Mark"),()->command(MARK))
+                    :circleAction(bar,"archive_box",tr("Архив","Archive"),()->{query=filter=subFilter="";selectMode=false;selectedIds.clear();archive(ANIM_FORWARD);});
+            if(morph){
+                if(leftBtn.getChildCount()>0)morphIn(leftBtn.getChildAt(0),0f,0.82f);
+                if(rightBtn.getChildCount()>0)morphIn(rightBtn.getChildAt(0),0f,0.82f);
+                morphIn(centerBtn,0f,0.90f);
             }
-            // Authentic Nothing Concept 1 left dock: uniform 52dp height across Import + Red Pill + Archive!
-            LinearLayout bar=put(root,row(),fill,height()<680?62:68,0);bar.setGravity(CENTER);
-            circleAction(bar,"import",tr("Импорт","Import"),this::importAudio);
-            gap(bar,14);
-            put(bar,hit(recordButton(false),tr("Начать запись","Start recording"),this::begin),152,52,0);
-            gap(bar,14);
-            circleAction(bar,"archive_box",tr("Архив","Archive"),()->{query=filter=subFilter="";selectMode=false;selectedIds.clear();archive(ANIM_FORWARD);});
             return;
         }
-        // Google Android 16 Material 3 Expressive unified floating pill dock: R_outer (32dp) = R_inner (25dp) + pad (7dp)!
+        // Google Android 16 Material 3 Expressive unified floating pill dock: locked coordinates across Home <-> Recording!
         LinearLayout dock=add(root,row());
+        dockSlot=dock;
         dock.setGravity(CENTER);
         dock.setBackground(shape(card,32));
         pad(dock,7,7,7,7);
-        if(recording)expressiveDockPill(dock,paused?"play":"pause",paused?tr("Дальше","Resume"):tr("Пауза","Pause"),()->command(PAUSE));
-        else expressiveDockPill(dock,"import",tr("Импорт","Import"),this::importAudio);
+        LinearLayout leftPill=recording
+                ?expressiveDockPill(dock,paused?"play":"pause",paused?tr("Дальше","Resume"):tr("Пауза","Pause"),()->command(PAUSE))
+                :expressiveDockPill(dock,"import",tr("Импорт","Import"),this::importAudio);
+        if(recording)recPauseBtn=leftPill;
         gap(dock,8);
-        put(dock,hit(recordButton(recording),recording?tr("Остановить и сохранить","Stop and save"):tr("Начать запись","Start recording"),()->{
+        View centerBtn=put(dock,hit(recordButton(recording),recording?tr("Остановить и сохранить","Stop and save"):tr("Начать запись","Start recording"),()->{
             if(recording)command(STOP);else begin();
         }),88,50,0);
         gap(dock,8);
-        if(recording)expressiveDockPill(dock,"mark",tr("Метка","Mark"),()->command(MARK));
-        else expressiveDockPill(dock,"folder",tr("Архив","Archive"),()->{query=filter=subFilter="";selectMode=false;selectedIds.clear();archive(ANIM_FORWARD);});
+        LinearLayout rightPill=recording
+                ?expressiveDockPill(dock,"mark",tr("Метка","Mark"),()->command(MARK))
+                :expressiveDockPill(dock,"folder",tr("Архив","Archive"),()->{query=filter=subFilter="";selectMode=false;selectedIds.clear();archive(ANIM_FORWARD);});
+        if(morph){
+            morphIn(leftPill,0f,0.94f);
+            morphIn(rightPill,0f,0.94f);
+            morphIn(centerBtn,0f,0.90f);
+        }
     }
     private void home(){home(ANIM_NONE);}
     private void home(int anim){
+        boolean morph=anim==ANIM_MORPH;
         startPage("home",anim);index();fromArchive=false;selectMode=false;selectedIds.clear();
         LinearLayout h=head(null,null);
+        View gearBtn;
         if(!material){
-            View g=put(h,icon("gear",20,fg),40,40,0);
+            gearBtn=put(h,icon("gear",20,fg),40,40,0);
             GradientDrawable gBg=shape(card,20);gBg.setStroke(Math.max(1,dp(0.65f)),dark?0xFF202024:rule);
-            g.setBackground(gBg);
-            hit(g,tr("Настройки","Settings"),()->settingsScreen(ANIM_FORWARD));
+            gearBtn.setBackground(gBg);
+            hit(gearBtn,tr("Настройки","Settings"),()->settingsScreen(ANIM_FORWARD));
         }else{
-            View g=put(h,icon("gear",20,tonalFg),40,40,0);
-            g.setBackground(shape(tonalBg,20));
-            hit(g,tr("Настройки","Settings"),()->settingsScreen(ANIM_FORWARD));
+            gearBtn=put(h,icon("gear",20,tonalFg),40,40,0);
+            gearBtn.setBackground(shape(tonalBg,20));
+            hit(gearBtn,tr("Настройки","Settings"),()->settingsScreen(ANIM_FORWARD));
         }
         if(jobBanner!=null&&jobBanner.getVisibility()==View.VISIBLE)gap(root,10);
         face(false);gap(root,16);
-        heading(root,material?tr("Последние записи","Recent recordings"):tr("Недавние","Recent"));
+        LinearLayout bodySlot=put(root,col(),fill,0,1);
+        heading(bodySlot,material?tr("Последние записи","Recent recordings"):tr("Недавние","Recent"));
         int recCount=Math.min(2,ids.size());
-        for(int i=0;i<recCount;i++)fileRow(root,ids.get(i),i,recCount,false);
+        for(int i=0;i<recCount;i++)fileRow(bodySlot,ids.get(i),i,recCount,false);
         if(ids.isEmpty()){
             TextView t=text(tr("Начни запись или импортируй аудио.","Start recording or import audio."),14,muted);
-            t.setGravity(CENTER);put(root,t,fill,75,0);
+            t.setGravity(CENTER);put(bodySlot,t,fill,75,0);
         }
-        spring(root);controls(false);
+        controls(false,morph);
+        if(morph){
+            morphIn(gearBtn,0f,0.86f);
+            morphIn(bodySlot,8f,1f);
+        }
     }
     private void fileRow(LinearLayout box,String id,int idx,int total,boolean inArchive){
         if(idx>0)gap(box,material?3:10);
@@ -1839,11 +1906,16 @@ public final class MainActivity extends Look {
     private boolean lastPause;
     private void running(){running(ANIM_NONE);}
     private void running(int anim){
+        boolean morph=anim==ANIM_MORPH;
         startPage("run",anim);shown=RECORDING;lastPause=paused;
         LinearLayout h=head(null,null);
+        View topRightSlot;
         if(!material){
-            // Authentic Nothing Concept 1 right screen: glowing red dot + crisp monospace REC 00:00
+            // In-place Home -> Recording morph for Nothing: gear becomes sleek glowing red REC badge,
+            // tall Hero Cassette Card stays locked in place with ticking Ndot clock + spinning cassette + live wave!
             LinearLayout recHdr=row();recHdr.setGravity(CENTER_VERTICAL);
+            GradientDrawable rhBg=shape(card,20);rhBg.setStroke(Math.max(1,dp(0.65f)),dark?0xFF202024:rule);
+            recHdr.setBackground(rhBg);pad(recHdr,12,0,13,0);
             FrameLayout dotWrap=new FrameLayout(this);
             recDotHalo=new View(this);
             recDotHalo.setBackground(shape(0x45D71921,7));
@@ -1854,51 +1926,36 @@ public final class MainActivity extends Look {
             dotWrap.addView(recDotCore,new FrameLayout.LayoutParams(dp(8),dp(8),CENTER));
             put(recHdr,dotWrap,14,14,0);
             gap(recHdr,7);
-            state=mono((paused?tr("ПАУЗА ","PAUSE "):"REC ")+shortTime(recorded),12,paused?muted:fg);
-            state.setLetterSpacing(0.06f);
+            state=mono(paused?tr("ПАУЗА","PAUSE"):tr("ЗАПИСЬ","REC"),11.5f,paused?muted:fg);
+            state.setLetterSpacing(0.08f);
             addInline(recHdr,state);
-            put(h,recHdr,wrap,wrap,0);
+            topRightSlot=put(h,recHdr,wrap,40,0);
 
-            // Focused pure waveform card with floating MARK badge in top-right corner
-            FrameLayout waveCard=new FrameLayout(this);
-            GradientDrawable wBg=shape(card,24);wBg.setStroke(Math.max(1,dp(0.65f)),dark?0xFF202024:rule);
-            waveCard.setBackground(wBg);
-            meter=new Signal(WAVE_LIVE);
-            meter.showLive();
-            waveCard.addView(meter,new FrameLayout.LayoutParams(fill,dp(height()<680?120:146)));
-            note=mono("",11,fg);
-            note.setBackground(shape(dim,12));
-            note.setLetterSpacing(0.06f);
-            pad(note,10,5,10,5);
-            note.setVisibility(latestMark.isEmpty()?View.GONE:View.VISIBLE);
-            if(!latestMark.isEmpty())note.setText(tr("МЕТКА ","MARK ")+shortMark(latestMark));
-            FrameLayout.LayoutParams nlp=new FrameLayout.LayoutParams(wrap,wrap,TOP|END);
-            nlp.setMargins(0,dp(12),dp(12),0);
-            waveCard.addView(note,nlp);
-            add(root,waveCard);
-
-            queueNote=add(root,text("",12,muted));
-            pad(queueNote,4,8,4,0);
+            face(true);gap(root,16);
+            LinearLayout bodySlot=put(root,col(),fill,0,1);
+            queueNote=add(bodySlot,text("",12,muted));
+            pad(queueNote,4,0,4,8);
             int q=pendingCount();
             queueNote.setVisibility(q>0?View.VISIBLE:View.GONE);
             if(q>0)queueNote.setText(tr("В очереди на расшифровку: ","Queued for transcription: ")+q);
 
-            gap(root,20);
-            wordsView=text(preview.isEmpty()?tr("Жду речь…","Listening…"):preview,19,fg);
-            wordsView.setLineSpacing(dp(4),1.18f);
-            wordsView.setGravity(TOP|Gravity.START);
-            wordsView.setMaxLines(9);
-            add(root,wordsView);
-
-            gap(root,16);
-            // Compact dark PHOTO pill sitting cleanly right under live transcript (matches Concept 1 right!)
-            LinearLayout pillRow=add(root,row());
-            LinearLayout camBtn=put(pillRow,row(),wrap,36,0);
+            LinearLayout trHead=put(bodySlot,row(),fill,38,0);
+            TextView tH=put(trHead,mono(tr("РАСШИФРОВКА","TRANSCRIPT"),11,muted),0,wrap,1);
+            tH.setLetterSpacing(0.11f);
+            note=mono("",10.5f,accentText);
+            note.setBackground(shape(dim,12));
+            note.setLetterSpacing(0.06f);
+            pad(note,9,4,9,4);
+            note.setVisibility(latestMark.isEmpty()?View.GONE:View.VISIBLE);
+            if(!latestMark.isEmpty())note.setText(tr("МЕТКА ","MARK ")+shortMark(latestMark));
+            addInline(trHead,note);
+            gap(trHead,8);
+            LinearLayout camBtn=put(trHead,row(),wrap,36,0);
             camBtn.setGravity(CENTER_VERTICAL);
             GradientDrawable cBg=shape(card,18);cBg.setStroke(Math.max(1,dp(0.65f)),dark?0xFF202024:rule);
-            camBtn.setBackground(cBg);pad(camBtn,12,0,12,0);
-            put(camBtn,icon("camera",15,muted),16,16,0);gap(camBtn,7);
-            photoBtnLabel=mono(photoCount>0?tr("ФОТО · ","PHOTO · ")+photoCount:tr("ФОТО","PHOTO"),11,fg);
+            camBtn.setBackground(cBg);pad(camBtn,11,0,11,0);
+            put(camBtn,icon("camera",15,muted),16,16,0);gap(camBtn,6);
+            photoBtnLabel=mono(photoCount>0?tr("ФОТО · ","PHOTO · ")+photoCount:tr("ФОТО","PHOTO"),10.5f,fg);
             photoBtnLabel.setLetterSpacing(0.06f);
             addInline(camBtn,photoBtnLabel);
             FrameLayout tw=new FrameLayout(this);
@@ -1909,8 +1966,8 @@ public final class MainActivity extends Look {
             recPhotoBtnThumb=new ImageView(this);
             recPhotoBtnThumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
             tw.addView(recPhotoBtnThumb,new FrameLayout.LayoutParams(fill,fill));
-            LinearLayout.LayoutParams tlp=new LinearLayout.LayoutParams(dp(22),dp(22));
-            tlp.setMarginStart(dp(8));
+            LinearLayout.LayoutParams tlp=new LinearLayout.LayoutParams(dp(20),dp(20));
+            tlp.setMarginStart(dp(7));
             camBtn.addView(tw,tlp);
             tw.setVisibility(View.GONE);
             recPhotoBtnThumbWrap=tw;
@@ -1921,28 +1978,41 @@ public final class MainActivity extends Look {
             recPhotoStrip=row();
             recPhotoScroll.addView(recPhotoStrip);
             recPhotoScroll.setVisibility(View.GONE);
-            add(root,recPhotoScroll);
-            spring(root);
-            controls(true);
+            add(bodySlot,recPhotoScroll);
+
+            gap(bodySlot,8);
+            wordsView=text(preview.isEmpty()?tr("Жду речь…","Listening…"):preview,16.5f,fg);
+            wordsView.setLineSpacing(dp(3),1.18f);
+            wordsView.setGravity(TOP|Gravity.START);
+            put(bodySlot,wordsView,fill,0,1);
+            controls(true,morph);
             refreshRecordingPhotos();
+            if(morph){
+                morphIn(topRightSlot,0f,0.88f);
+                morphIn(bodySlot,8f,1f);
+            }
             return;
         }
-        // Material 3 Expressive live recording screen
-        state=put(h,text((paused?"Ⅱ  ":"●  ")+recordStatus,13,paused?muted:danger),0,wrap,2);state.setGravity(END|CENTER_VERTICAL);
+        // In-place Home -> Recording morph for Material 3 Expressive:
+        // top-right gear becomes "● Идёт запись", hero card stays locked in place,
+        // Recent recordings transforms into Transcript + Photo + live text, dock morphs in place!
+        state=put(h,text(paused?tr("Ⅱ  Пауза","Ⅱ  Paused"):tr("●  Идёт запись","●  Recording"),13,paused?muted:danger),0,40,2);state.setGravity(END|CENTER_VERTICAL);
+        single(state);
         state.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-        face(true);
-        queueNote=add(root,text("",12,muted));
-        pad(queueNote,4,8,4,0);
+        topRightSlot=state;
+        face(true);gap(root,16);
+        LinearLayout bodySlot=put(root,col(),fill,0,1);
+        queueNote=add(bodySlot,text("",12,muted));
+        pad(queueNote,4,0,4,8);
         int q=pendingCount();
         queueNote.setVisibility(q>0?View.VISIBLE:View.GONE);
         if(q>0)queueNote.setText(tr("В очереди на расшифровку: ","Queued for transcription: ")+q);
-        gap(root,12);
-        LinearLayout trHead=put(root,row(),fill,44,0);
-        TextView tH=put(trHead,text(tr("Расшифровка","Transcript"),17,fg),0,wrap,1);
+        LinearLayout trHead=put(bodySlot,row(),fill,40,0);
+        TextView tH=put(trHead,text(tr("Расшифровка","Transcript"),15,muted),0,wrap,1);
         tH.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-        LinearLayout camBtn=put(trHead,row(),wrap,38,0);
+        LinearLayout camBtn=put(trHead,row(),wrap,36,0);
         camBtn.setGravity(CENTER);
-        camBtn.setBackground(shape(tonalBg,19));pad(camBtn,13,0,14,0);
+        camBtn.setBackground(shape(tonalBg,18));pad(camBtn,13,0,14,0);
         put(camBtn,icon("camera",17,tonalFg),18,18,0);gap(camBtn,6);
         photoBtnLabel=text(photoCount>0?tr("Фото · ","Photo · ")+photoCount:tr("Фото","Photo"),13,tonalFg);
         photoBtnLabel.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
@@ -1953,12 +2023,25 @@ public final class MainActivity extends Look {
         recPhotoStrip=row();
         recPhotoScroll.addView(recPhotoStrip);
         recPhotoScroll.setVisibility(View.GONE);
-        add(root,recPhotoScroll);
-        note=add(root,mono("",12,accentText));gap(root,8);
-        wordsView=text("",17,fg);wordsView.setLineSpacing(dp(3),1.15f);wordsView.setGravity(BOTTOM);
-        put(root,wordsView,fill,0,1);
-        controls(true);
+        add(bodySlot,recPhotoScroll);
+        note=tnum("",12,tonalFg);
+        note.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        note.setBackground(shape(tonalBg,11));
+        pad(note,10,4,10,4);
+        put(bodySlot,note,wrap,wrap,0);
+        note.setVisibility(latestMark.isEmpty()?View.GONE:View.VISIBLE);
+        if(!latestMark.isEmpty())note.setText(tr("Метка · ","Mark · ")+shortMark(latestMark));
+        gap(bodySlot,10);
+        wordsView=text(preview.isEmpty()?tr("Жду речь…","Listening…"):preview,16.5f,fg);
+        wordsView.setLineSpacing(dp(3),1.16f);
+        wordsView.setGravity(TOP|Gravity.START);
+        put(bodySlot,wordsView,fill,0,1);
+        controls(true,morph);
         refreshRecordingPhotos();
+        if(morph){
+            morphIn(topRightSlot,0f,0.90f);
+            morphIn(bodySlot,8f,1f);
+        }
     }
     private void refreshRecordingPhotos(){
         if(!isRecording())return;
@@ -2123,6 +2206,7 @@ public final class MainActivity extends Look {
         ensureStage();
         cameraOpen=true;
         cameraMenuOpen=false;
+        cameraPinching=false;
         cameraOverlay=new FrameLayout(this);
         cameraBackdrop=new View(this);
         cameraBackdrop.setBackgroundColor(0x66000000);
@@ -2141,6 +2225,11 @@ public final class MainActivity extends Look {
             private void resetTracker(){if(vt!=null){vt.recycle();vt=null;}}
             @Override public boolean onInterceptTouchEvent(MotionEvent e){
                 int act=e.getActionMasked();
+                if(e.getPointerCount()>1||cameraPinching||act==MotionEvent.ACTION_POINTER_DOWN){
+                    draggingDown=false;decidedDrag=true;
+                    resetTracker();
+                    return false;
+                }
                 if(act==MotionEvent.ACTION_DOWN){
                     animate().cancel();
                     if(cameraBackdrop!=null)cameraBackdrop.animate().cancel();
@@ -2224,7 +2313,42 @@ public final class MainActivity extends Look {
             @Override public void getOutline(View v,Outline o){o.setRoundRect(0,0,v.getWidth(),v.getHeight(),dp(24));}
         });
         previewBox.setClipToOutline(true);
-        previewBox.setOnClickListener(v->{if(cameraMenuOpen)toggleCameraMenu();});
+        final boolean[] pinchHappened={false};
+        ScaleGestureDetector zoomDetector=new ScaleGestureDetector(this,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
+            @Override public boolean onScaleBegin(ScaleGestureDetector d){
+                if(miniCamera==null||!miniCamera.canZoom())return false;
+                cameraPinching=true;
+                pinchHappened[0]=true;
+                if(cameraMenuOpen)toggleCameraMenu();
+                return true;
+            }
+            @Override public boolean onScale(ScaleGestureDetector d){
+                if(miniCamera!=null&&miniCamera.canZoom()){
+                    miniCamera.setZoom(miniCamera.zoom()*d.getScaleFactor());
+                    updateCameraZoomPill();
+                }
+                return true;
+            }
+            @Override public void onScaleEnd(ScaleGestureDetector d){
+                cameraPinching=false;
+            }
+        });
+        previewBox.setOnTouchListener((v,e)->{
+            int act=e.getActionMasked();
+            if(act==MotionEvent.ACTION_DOWN)pinchHappened[0]=false;
+            zoomDetector.onTouchEvent(e);
+            if(e.getPointerCount()>1){
+                cameraPinching=true;
+                pinchHappened[0]=true;
+                if(previewBox.getParent()!=null)previewBox.getParent().requestDisallowInterceptTouchEvent(true);
+            }
+            if(act==MotionEvent.ACTION_UP||act==MotionEvent.ACTION_CANCEL){
+                cameraPinching=false;
+                if(previewBox.getParent()!=null)previewBox.getParent().requestDisallowInterceptTouchEvent(false);
+                if(act==MotionEvent.ACTION_UP&&!pinchHappened[0]&&cameraMenuOpen)toggleCameraMenu();
+            }
+            return true;
+        });
         LinearLayout.LayoutParams plp=new LinearLayout.LayoutParams(fill,0,1f);
         plp.setMargins(dp(14),0,dp(14),dp(14));
         cameraPanel.addView(previewBox,plp);
@@ -2273,6 +2397,25 @@ public final class MainActivity extends Look {
         slp.setMargins(0,dp(12),dp(12),0);
         previewBox.addView(cameraStatusPill,slp);
 
+        cameraZoomPill=mono("1×",12.5f,Color.WHITE);
+        cameraZoomPill.setGravity(CENTER);
+        cameraZoomPill.setMinWidth(dp(52));
+        cameraZoomPill.setMinHeight(dp(34));
+        GradientDrawable zpBg=shape(0xB3141416,17);
+        zpBg.setStroke(Math.max(1,dp(0.8f)),0x44FFFFFF);
+        cameraZoomPill.setBackground(zpBg);
+        pad(cameraZoomPill,14,6,14,6);
+        cameraZoomPill.setVisibility(View.GONE);
+        hit(cameraZoomPill,tr("Цифровой зум","Digital zoom"),()->{
+            if(miniCamera!=null&&miniCamera.canZoom()){
+                miniCamera.cycleZoom();
+                updateCameraZoomPill();
+            }
+        });
+        FrameLayout.LayoutParams zlp=new FrameLayout.LayoutParams(wrap,wrap,BOTTOM|CENTER_HORIZONTAL);
+        zlp.setMargins(0,0,0,dp(12));
+        previewBox.addView(cameraZoomPill,zlp);
+
         LinearLayout bar=row();
         bar.setGravity(CENTER);
         pad(bar,28,0,28,0);
@@ -2287,12 +2430,19 @@ public final class MainActivity extends Look {
         spring(bar);
 
         FrameLayout shutter=new FrameLayout(this);
-        View ring=new View(this);
-        GradientDrawable ringBg=new GradientDrawable();
-        ringBg.setShape(GradientDrawable.OVAL);
-        ringBg.setColor(Color.WHITE);
-        ring.setBackground(ringBg);
-        shutter.addView(ring,new FrameLayout.LayoutParams(fill,fill));
+        View outerRing=new View(this);
+        GradientDrawable outerBg=new GradientDrawable();
+        outerBg.setShape(GradientDrawable.OVAL);
+        outerBg.setColor(Color.TRANSPARENT);
+        outerBg.setStroke(dp(3),Color.WHITE);
+        outerRing.setBackground(outerBg);
+        shutter.addView(outerRing,new FrameLayout.LayoutParams(fill,fill));
+        View innerDot=new View(this);
+        GradientDrawable innerBg=new GradientDrawable();
+        innerBg.setShape(GradientDrawable.OVAL);
+        innerBg.setColor(Color.WHITE);
+        innerDot.setBackground(innerBg);
+        shutter.addView(innerDot,new FrameLayout.LayoutParams(dp(54),dp(54),CENTER));
         put(bar,shutter,68,68,0);
         cameraShutterBtn=shutter;
         shutter.setContentDescription(tr("Сфотографировать","Take photo"));
@@ -2328,6 +2478,7 @@ public final class MainActivity extends Look {
 
         miniCamera=new MiniCamera(this,tv,()->{
             updateCameraStatusPill();
+            updateCameraZoomPill();
             if(cameraMenuOpen)rebuildCameraMenuButtons();
         },err->{
             toast(err);
@@ -2401,6 +2552,18 @@ public final class MainActivity extends Look {
         hit(btn,desc,act);
         parent.addView(btn,new LinearLayout.LayoutParams(dp(48),dp(48)));
     }
+    private void updateCameraZoomPill(){
+        if(cameraZoomPill==null||miniCamera==null)return;
+        if(!miniCamera.canZoom()){
+            cameraZoomPill.setVisibility(View.GONE);
+            return;
+        }
+        float z=miniCamera.zoom();
+        int tenths=Math.round(z*10f);
+        String label=(tenths%10==0)?((tenths/10)+"×"):String.format(Locale.US,"%.1f×",tenths/10f);
+        cameraZoomPill.setText(label);
+        cameraZoomPill.setVisibility(View.VISIBLE);
+    }
     private void updateCameraStatusPill(){
         if(cameraStatusPill==null||miniCamera==null)return;
         ArrayList<String> tags=new ArrayList<>();
@@ -2459,8 +2622,9 @@ public final class MainActivity extends Look {
         View menu=cameraMenuStack;
         cameraOpen=false;
         cameraMenuOpen=false;
+        cameraPinching=false;
         cameraOverlay=null;cameraPanel=null;cameraBackdrop=null;cameraShutterBtn=null;
-        cameraFlashView=null;cameraStatusPill=null;cameraBadge=null;
+        cameraFlashView=null;cameraStatusPill=null;cameraBadge=null;cameraZoomPill=null;
         cameraPhotoPill=null;cameraThumbView=null;cameraMenuStack=null;cameraOptBtn=null;
         if(overlay==null)return;
         if(!animate||panel==null||overlayHost==null){
